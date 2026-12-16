@@ -12,6 +12,9 @@
 #     fork's default branch.
 #   - On a PR (comment or review comment): Claude analyzes the PR's spec change
 #     against the model and replies on the PR. Nothing is pushed.
+# Every run posts one comment right away with a link to the live run. The
+# comment refreshes about once a minute with the spec and model changes made so
+# far and each lemma result as it comes in, and ends with the result.
 # Nothing here touches the upstream drafts repo or the analysis repo.
 #
 # Fork secrets (Settings > Secrets and variables > Actions):
@@ -84,16 +87,28 @@ jobs:
       BASE: ${{ github.event.repository.default_branch }}
       NUM: ${{ github.event.issue.number || github.event.pull_request.number }}
       IS_PR: ${{ (github.event.issue.pull_request || github.event.pull_request) && 'true' || 'false' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Get the model
+        uses: actions/checkout@v4
+        with:
+          repository: chris-wood/mole-formal-analysis
+          token: ${{ secrets.MOLE_ANALYSIS_TOKEN }}
+          path: .mole-analysis-checkout
+          persist-credentials: false
+      - name: Move the model out of the drafts checkout
+        run: |
+          mv .mole-analysis-checkout "$RUNNER_TEMP/mole-analysis"
+          echo "MOLE_ANALYSIS_DIR=$RUNNER_TEMP/mole-analysis" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/mole-analysis/scripts" >> "$GITHUB_PATH"
+          echo "WORK=$RUNNER_TEMP/analyzer" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/analyzer/out"
       - name: Check out the PR head or the issue's branch
         run: |
           set -euo pipefail
-          WORK="$RUNNER_TEMP/analyzer"
-          echo "WORK=$WORK" >> "$GITHUB_ENV"
-          mkdir -p "$WORK/out"
           git config user.name "github-actions[bot]"
           git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
           if [ "$IS_PR" = true ]; then
@@ -110,6 +125,20 @@ jobs:
             echo "MODE=issue" >> "$GITHUB_ENV"
             echo "BRANCH=$branch" >> "$GITHUB_ENV"
           fi
+      - name: Post a status comment that updates as the run goes
+        run: |
+          set -euo pipefail
+          "$MOLE_ANALYSIS_DIR/scripts/analyzer-comment.sh" running > "$WORK/status.md"
+          id="$(jq -n --rawfile b "$WORK/status.md" '{body: $b}' | gh api -X POST "repos/$REPO/issues/$NUM/comments" --input - --jq .id)"
+          echo "COMMENT_ID=$id" >> "$GITHUB_ENV"
+          # Refresh it about once a minute until the run ends (stopped below).
+          COMMENT_ID="$id" nohup bash -c '
+            while sleep 60; do
+              "$MOLE_ANALYSIS_DIR/scripts/analyzer-comment.sh" running > "$WORK/live.md" &&
+              jq -n --rawfile b "$WORK/live.md" "{body: \$b}" |
+                gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" --input - >/dev/null 2>&1
+            done' >/dev/null 2>&1 &
+          echo $! > "$WORK/updater.pid"
       - name: Write the request for Claude
         env:
           EVENT_COMMENT: ${{ github.event.comment.body }}
@@ -128,7 +157,7 @@ jobs:
               gh issue view "$NUM" --repo "$REPO" --json title,body,url --template '## Issue: {{.title}}{{"\n"}}{{.url}}{{"\n\n"}}{{.body}}{{"\n"}}'
               echo
               echo "## Earlier comments on the issue"
-              gh api "repos/$REPO/issues/$NUM/comments?per_page=50" --jq '.[] | "### " + .user.login + "\n" + .body + "\n"' | tail -c 30000
+              gh api "repos/$REPO/issues/$NUM/comments?per_page=50" --jq ".[] | select(.id != $COMMENT_ID) | \"### \" + .user.login + \"\n\" + .body + \"\n\"" | tail -c 30000
             fi
             if [ -n "${EVENT_COMMENT:-}" ]; then
               echo
@@ -138,21 +167,10 @@ jobs:
               echo "$EVENT_COMMENT"
             fi
           } > "$WORK/request.md"
-      - name: Get the model
-        uses: actions/checkout@v4
-        with:
-          repository: chris-wood/mole-formal-analysis
-          token: ${{ secrets.MOLE_ANALYSIS_TOKEN }}
-          path: .mole-analysis-checkout
-          persist-credentials: false
-      - name: Move the model out of the drafts checkout
-        run: |
-          mv .mole-analysis-checkout "$RUNNER_TEMP/mole-analysis"
-          echo "MOLE_ANALYSIS_DIR=$RUNNER_TEMP/mole-analysis" >> "$GITHUB_ENV"
-          echo "$RUNNER_TEMP/mole-analysis/scripts" >> "$GITHUB_PATH"
       - name: Install Tamarin
         run: '"$MOLE_ANALYSIS_DIR/scripts/setup-tamarin.sh"'
-      - uses: anthropics/claude-code-action@v1
+      - id: claude
+        uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -163,10 +181,13 @@ jobs:
             ${{ runner.temp }}/mole-analysis/.claude/analyzer-prompt.md and the
             mole-analysis skill it points to. The analysis repo is
             ${{ runner.temp }}/mole-analysis (MOLE_ANALYSIS_DIR). Write results
-            under ${{ runner.temp }}/analyzer/out and your reply to
-            ${{ runner.temp }}/analyzer/out/comment.md. Run the analysis only
-            through the `mole` command, for example
-            `mole run --tier fast --out ${{ runner.temp }}/analyzer/out/fast`.
+            under ${{ runner.temp }}/analyzer/out, for example
+            `mole run --tier fast --out ${{ runner.temp }}/analyzer/out/fast`,
+            and your final reply to ${{ runner.temp }}/analyzer/out/comment.md.
+            People follow along in a comment that shows
+            ${{ runner.temp }}/analyzer/out/progress.md: append one short line
+            there each time you start a new stage. Run the analysis only
+            through the `mole` command.
           claude_args: >-
             --permission-mode acceptEdits
             --max-turns 150
@@ -174,64 +195,40 @@ jobs:
             --append-system-prompt-file ${{ runner.temp }}/mole-analysis/.claude/analyzer-prompt.md
             --allowedTools "Bash(mole:*),Bash(${{ runner.temp }}/mole-analysis/scripts/mole:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Read,Edit,Write,Glob,Grep"
             --disallowedTools "Bash(git push:*),Bash(git commit:*),Bash(gh:*),Bash(curl:*)"
+      - name: Stop the status updates
+        if: always()
+        run: |
+          if [ -f "$WORK/updater.pid" ]; then kill "$(cat "$WORK/updater.pid")" 2>/dev/null || true; fi
       - name: Commit the proposed spec change
-        if: env.MODE == 'issue'
+        if: always() && env.MODE == 'issue'
+        env:
+          OUTCOME: ${{ steps.claude.outcome }}
         run: |
           set -euo pipefail
           git add -u -- 'draft-*.md'
           if git diff --cached --quiet; then
-            echo "SPEC_CHANGED=false" >> "$GITHUB_ENV"
+            echo "SPEC_CHANGED=$(git diff --quiet "origin/$BASE" HEAD -- 'draft-*.md' && echo false || echo true)" >> "$GITHUB_ENV"
           else
             title="$(gh issue view "$NUM" --repo "$REPO" --json title --jq .title)"
-            git commit -q -m "Proposed change for #$NUM: $title" -m "Proposed by @analyzer. The analysis and the model patch are on the issue."
+            note="Proposed by @analyzer. The analysis and the model patch are on the issue."
+            [ "$OUTCOME" = success ] || note="Unfinished: the @analyzer run ended before it finished ($OUTCOME)."
+            git commit -q -m "Proposed change for #$NUM: $title" -m "$note"
             git push -q origin "HEAD:refs/heads/$BRANCH"
             echo "SPEC_CHANGED=true" >> "$GITHUB_ENV"
           fi
-      - name: Reply on the thread
+      - name: Post the result in the status comment
         if: always()
+        env:
+          OUTCOME: ${{ steps.claude.outcome }}
         run: |
           set -uo pipefail
-          mkdir -p "$WORK/out"
-          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          if [ -n "${MOLE_ANALYSIS_DIR:-}" ]; then
-            git -C "$MOLE_ANALYSIS_DIR" diff -- model analysis docs > "$WORK/out/model.patch" || true
+          case "$OUTCOME" in success) state=done ;; cancelled) state=cancelled ;; *) state=failure ;; esac
+          "$MOLE_ANALYSIS_DIR/scripts/analyzer-comment.sh" "$state" > "$WORK/final.md"
+          body="$(jq -n --rawfile b "$WORK/final.md" '{body: $b}')"
+          if [ -n "${COMMENT_ID:-}" ] && echo "$body" | gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" --input - >/dev/null; then
+            exit 0
           fi
-          clip() { if [ "$(wc -c < "$1")" -gt 20000 ]; then head -c 20000 "$1"; printf '\n... (cut; the whole file is in the run artifacts)\n'; else cat "$1"; fi; }
-          {
-            if [ -s "$WORK/out/comment.md" ]; then
-              cat "$WORK/out/comment.md"
-            else
-              echo "@analyzer didn't finish a reply. The run log has the details."
-            fi
-            echo
-            if [ "${MODE:-}" = issue ] && [ "${SPEC_CHANGED:-false}" = true ]; then
-              git diff "origin/$BASE...HEAD" -- 'draft-*.md' > "$WORK/out/spec.patch"
-              echo "### Proposed change"
-              echo
-              echo "The spec change is on the branch [\`$BRANCH\`]($GITHUB_SERVER_URL/$REPO/tree/$BRANCH)."
-              echo "To open a PR, comment \`@analyzer make a PR\` here, or use [this compare link]($GITHUB_SERVER_URL/$REPO/compare/$BASE...$BRANCH?expand=1)."
-              echo "To change the proposal, comment \`@analyzer\` with what to change; it updates the same branch."
-              echo
-              echo "<details><summary>Spec diff</summary>"
-              echo
-              echo '```diff'
-              clip "$WORK/out/spec.patch"
-              echo '```'
-              echo "</details>"
-              echo
-            fi
-            if [ -s "$WORK/out/model.patch" ]; then
-              echo "<details><summary>Model change (apply in mole-formal-analysis with <code>git apply</code>)</summary>"
-              echo
-              echo '```diff'
-              clip "$WORK/out/model.patch"
-              echo '```'
-              echo "</details>"
-              echo
-            fi
-            echo "[Run log and artifacts]($run_url)"
-          } > "$WORK/reply.md"
-          gh issue comment "$NUM" --repo "$REPO" --body-file "$WORK/reply.md"
+          echo "$body" | gh api -X POST "repos/$REPO/issues/$NUM/comments" --input - >/dev/null
       - uses: actions/upload-artifact@v4
         if: always()
         with:
