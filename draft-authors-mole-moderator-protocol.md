@@ -491,8 +491,14 @@ MAC that covers the spend parameters. For example:
 
 ~~~
 input = I2OSP(spend, 4) || I2OSP(max_top_up, 4) || len(moderator_url) || moderator_url
+        || len(nonce) || nonce
 spend_context = HMAC(k, input)
 ~~~
+
+Here `nonce` is a fresh 32-byte random value the Relying Party generates for
+each spend challenge. The Relying Party MUST record the nonce and MUST accept at
+most one receipt per nonce, so a receipt cannot be replayed into a second
+session.
 
 The Moderator, having the same shared key, can verify this spend context as
 needed before processing more information.
