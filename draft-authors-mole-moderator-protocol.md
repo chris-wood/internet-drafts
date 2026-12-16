@@ -481,9 +481,14 @@ Party and Moderator to authenticate the spend challenge parameters. Without such
 a mechanism, Clients could tamper with the spend parameters and cause the Relying
 Party to accept receipt for a different amount.
 
-The only requirement for the spend context is that it authenticates the spend
-parameters, including the `moderator_url`, `spend`, and `max_top_up`. This
-specification imposes no other constraints on its construction.
+The spend context MUST authenticate the spend parameters, including the
+`moderator_url`, `spend`, and `max_top_up`, and MUST bind a fresh, unpredictable
+nonce chosen by the Relying Party for this spend challenge. The Relying Party
+MUST accept at most one receipt per nonce; a receipt for a nonce that has
+already been used MUST be rejected. This ties a receipt to the challenge, and
+so the session, it was issued for, and prevents it from being replayed to
+establish a second session. This specification imposes no other constraints on
+its construction.
 
 In the case where the Moderator and Relying Party are co-located, i.e., operated
 on the same host or same platform, one way to construct it is by producing a
@@ -491,8 +496,14 @@ MAC that covers the spend parameters. For example:
 
 ~~~
 input = I2OSP(spend, 4) || I2OSP(max_top_up, 4) || len(moderator_url) || moderator_url
+        || len(nonce) || nonce
 spend_context = HMAC(k, input)
 ~~~
+
+Here `nonce` is a fresh random value of at least 16 bytes. The Relying Party
+makes it available to the Moderator, for example by carrying it in the
+spend_context value, so the Moderator can recompute the MAC. The Relying Party
+records the nonce until a receipt for it is accepted or the challenge expires.
 
 The Moderator, having the same shared key, can verify this spend context as
 needed before processing more information.
