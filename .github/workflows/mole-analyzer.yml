@@ -1,0 +1,63 @@
+# Drop this file into your fork of the MOLE internet-drafts repo at
+# .github/workflows/mole-analyzer.yml, on the fork's default branch.
+#
+# "@analyzer" on an issue, PR, PR review or review comment in the fork runs the
+# MOLE model from chris-wood/mole-formal-analysis against the fork's drafts
+# (on a PR: the PR head) and replies in the same thread. It never commits to
+# the fork and never touches the upstream repo.
+#
+# Fork secrets (Settings > Secrets and variables > Actions):
+#   MOLE_ANALYSIS_TOKEN  fine-grained token, repo chris-wood/mole-formal-analysis only, Contents: read
+#   ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN
+name: MOLE analyzer
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issues:
+    types: [opened, assigned]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+jobs:
+  analyze:
+    if: |
+      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@analyzer')) ||
+      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@analyzer')) ||
+      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@analyzer')) ||
+      (github.event_name == 'issues' && (contains(github.event.issue.body, '@analyzer') || contains(github.event.issue.title, '@analyzer')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Get the model
+        uses: actions/checkout@v4
+        with:
+          repository: chris-wood/mole-formal-analysis
+          token: ${{ secrets.MOLE_ANALYSIS_TOKEN }}
+          path: .mole-analysis-checkout
+      - name: Move the model out of the drafts checkout
+        run: |
+          mv .mole-analysis-checkout "$RUNNER_TEMP/mole-analysis"
+          echo "MOLE_ANALYSIS_DIR=$RUNNER_TEMP/mole-analysis" >> "$GITHUB_ENV"
+      - name: Install Tamarin
+        run: '"$MOLE_ANALYSIS_DIR/scripts/setup-tamarin.sh"'
+      - uses: anthropics/claude-code-action@v1
+        with:
+          trigger_phrase: "@analyzer"
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          claude_args: >-
+            --permission-mode acceptEdits
+            --max-turns 120
+            --add-dir ${{ runner.temp }}/mole-analysis
+            --append-system-prompt-file ${{ runner.temp }}/mole-analysis/.claude/analyzer-prompt.md
+            --allowedTools "Bash(python3 ${{ runner.temp }}/mole-analysis/scripts/run.py:*),Bash(python3 ${{ runner.temp }}/mole-analysis/scripts/watch.py:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*)"
+            --disallowedTools "Bash(git push:*),Bash(git commit:*)"
