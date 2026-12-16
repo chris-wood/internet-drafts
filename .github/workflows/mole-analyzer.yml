@@ -1,63 +1,239 @@
 # Drop this file into your fork of the MOLE internet-drafts repo at
 # .github/workflows/mole-analyzer.yml, on the fork's default branch.
 #
-# "@analyzer" on an issue, PR, PR review or review comment in the fork runs the
-# MOLE model from chris-wood/mole-formal-analysis against the fork's drafts
-# (on a PR: the PR head) and replies in the same thread. It never commits to
-# the fork and never touches the upstream repo.
+# "@analyzer" in the fork, from the fork's owner or a collaborator:
+#   - On an issue (in the issue body when it is opened, or in a comment): Claude
+#     proposes the spec change the issue asks for, makes the matching change to
+#     the MOLE model from chris-wood/mole-formal-analysis, runs the security
+#     analysis, and replies on the issue saying whether the change is sound. The
+#     spec change is pushed to the branch analyzer/issue-<number> in this fork;
+#     the model change is attached to the reply as a patch.
+#   - "@analyzer make a PR" on that issue opens a PR from that branch into this
+#     fork's default branch.
+#   - On a PR (comment or review comment): Claude analyzes the PR's spec change
+#     against the model and replies on the PR. Nothing is pushed.
+# Nothing here touches the upstream drafts repo or the analysis repo.
 #
 # Fork secrets (Settings > Secrets and variables > Actions):
 #   MOLE_ANALYSIS_TOKEN  fine-grained token, repo chris-wood/mole-formal-analysis only, Contents: read
 #   ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN
+# Fork settings: Issues on (Settings > General > Features); for "make a PR",
+# "Allow GitHub Actions to create and approve pull requests" (Settings > Actions > General).
 name: MOLE analyzer
 on:
   issue_comment:
     types: [created]
   pull_request_review_comment:
     types: [created]
-  pull_request_review:
-    types: [submitted]
   issues:
-    types: [opened, assigned]
+    types: [opened]
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
   issues: write
+concurrency:
+  group: mole-analyzer-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
 jobs:
-  analyze:
-    if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@analyzer')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@analyzer')) ||
-      (github.event_name == 'pull_request_review' && contains(github.event.review.body, '@analyzer')) ||
-      (github.event_name == 'issues' && (contains(github.event.issue.body, '@analyzer') || contains(github.event.issue.title, '@analyzer')))
+  make-pr:
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      contains(github.event.comment.body, '@analyzer make a PR') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    steps:
+      - name: Open the PR inside this fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUM: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          branch="analyzer/issue-$NUM"
+          if ! gh api "repos/$REPO/branches/$branch" >/dev/null 2>&1; then
+            gh issue comment "$NUM" --repo "$REPO" --body "There is no proposed change for this issue yet. Comment \`@analyzer\` first."
+            exit 0
+          fi
+          existing="$(gh pr list --repo "$REPO" --head "$branch" --state open --json url --jq '.[0].url // ""')"
+          if [ -n "$existing" ]; then
+            gh issue comment "$NUM" --repo "$REPO" --body "A PR for this change is already open: $existing"
+            exit 0
+          fi
+          body="$(printf 'Spec change proposed by @analyzer for #%s. The analysis and the matching model patch are on the issue.\n\nCloses #%s' "$NUM" "$NUM")"
+          url="$(gh pr create --repo "$REPO" --base "$BASE" --head "$branch" --title "$TITLE" --body "$body")"
+          gh issue comment "$NUM" --repo "$REPO" --body "Opened $url"
+
+  analyze:
+    if: >-
+      (
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@analyzer') &&
+         !(contains(github.event.comment.body, '@analyzer make a PR') && !github.event.issue.pull_request) &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+        (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, '@analyzer') &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)) ||
+        (github.event_name == 'issues' && (contains(github.event.issue.body, '@analyzer') || contains(github.event.issue.title, '@analyzer')) &&
+         contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.issue.author_association))
+      ) && github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      BASE: ${{ github.event.repository.default_branch }}
+      NUM: ${{ github.event.issue.number || github.event.pull_request.number }}
+      IS_PR: ${{ (github.event.issue.pull_request || github.event.pull_request) && 'true' || 'false' }}
+      WORK: ${{ runner.temp }}/analyzer
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Check out the PR head or the issue's branch
+        run: |
+          set -euo pipefail
+          mkdir -p "$WORK/out"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          if [ "$IS_PR" = true ]; then
+            gh pr checkout "$NUM" --repo "$REPO"
+            echo "MODE=pr" >> "$GITHUB_ENV"
+          else
+            branch="analyzer/issue-$NUM"
+            if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+              git fetch -q origin "$branch"
+              git checkout -q -B "$branch" "origin/$branch"
+            else
+              git checkout -q -B "$branch" "origin/$BASE"
+            fi
+            echo "MODE=issue" >> "$GITHUB_ENV"
+            echo "BRANCH=$branch" >> "$GITHUB_ENV"
+          fi
+      - name: Write the request for Claude
+        env:
+          EVENT_COMMENT: ${{ github.event.comment.body }}
+          EVENT_COMMENT_URL: ${{ github.event.comment.html_url }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# Request"
+            echo
+            echo "Mode: $MODE (number $NUM in $REPO)"
+            if [ "$MODE" = issue ]; then echo "Branch for the spec change: $BRANCH (already checked out in the working directory)"; fi
+            echo
+            if [ "$IS_PR" = true ]; then
+              gh pr view "$NUM" --repo "$REPO" --json title,body,url --template '## PR: {{.title}}{{"\n"}}{{.url}}{{"\n\n"}}{{.body}}{{"\n"}}'
+            else
+              gh issue view "$NUM" --repo "$REPO" --json title,body,url --template '## Issue: {{.title}}{{"\n"}}{{.url}}{{"\n\n"}}{{.body}}{{"\n"}}'
+              echo
+              echo "## Earlier comments on the issue"
+              gh api "repos/$REPO/issues/$NUM/comments?per_page=50" --jq '.[] | "### " + .user.login + "\n" + .body + "\n"' | tail -c 30000
+            fi
+            if [ -n "${EVENT_COMMENT:-}" ]; then
+              echo
+              echo "## The comment that started this run"
+              echo "$EVENT_COMMENT_URL"
+              echo
+              echo "$EVENT_COMMENT"
+            fi
+          } > "$WORK/request.md"
       - name: Get the model
         uses: actions/checkout@v4
         with:
           repository: chris-wood/mole-formal-analysis
           token: ${{ secrets.MOLE_ANALYSIS_TOKEN }}
           path: .mole-analysis-checkout
+          persist-credentials: false
       - name: Move the model out of the drafts checkout
         run: |
           mv .mole-analysis-checkout "$RUNNER_TEMP/mole-analysis"
           echo "MOLE_ANALYSIS_DIR=$RUNNER_TEMP/mole-analysis" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/mole-analysis/scripts" >> "$GITHUB_PATH"
       - name: Install Tamarin
         run: '"$MOLE_ANALYSIS_DIR/scripts/setup-tamarin.sh"'
       - uses: anthropics/claude-code-action@v1
         with:
-          trigger_phrase: "@analyzer"
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
+          prompt: |
+            You are @analyzer for a fork of the MOLE internet-drafts repo. The
+            request is in ${{ runner.temp }}/analyzer/request.md. Follow
+            ${{ runner.temp }}/mole-analysis/.claude/analyzer-prompt.md and the
+            mole-analysis skill it points to. The analysis repo is
+            ${{ runner.temp }}/mole-analysis (MOLE_ANALYSIS_DIR). Write results
+            under ${{ runner.temp }}/analyzer/out and your reply to
+            ${{ runner.temp }}/analyzer/out/comment.md. Run the analysis only
+            through the `mole` command, for example
+            `mole run --tier fast --out ${{ runner.temp }}/analyzer/out/fast`.
           claude_args: >-
             --permission-mode acceptEdits
-            --max-turns 120
-            --add-dir ${{ runner.temp }}/mole-analysis
+            --max-turns 150
+            --add-dir ${{ runner.temp }}
             --append-system-prompt-file ${{ runner.temp }}/mole-analysis/.claude/analyzer-prompt.md
-            --allowedTools "Bash(python3 ${{ runner.temp }}/mole-analysis/scripts/run.py:*),Bash(python3 ${{ runner.temp }}/mole-analysis/scripts/watch.py:*),Bash(git log:*),Bash(git show:*),Bash(git diff:*)"
-            --disallowedTools "Bash(git push:*),Bash(git commit:*)"
+            --allowedTools "Bash(mole:*),Bash(${{ runner.temp }}/mole-analysis/scripts/mole:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Read,Edit,Write,Glob,Grep"
+            --disallowedTools "Bash(git push:*),Bash(git commit:*),Bash(gh:*),Bash(curl:*)"
+      - name: Commit the proposed spec change
+        if: env.MODE == 'issue'
+        run: |
+          set -euo pipefail
+          git add -u -- 'draft-*.md'
+          if git diff --cached --quiet; then
+            echo "SPEC_CHANGED=false" >> "$GITHUB_ENV"
+          else
+            title="$(gh issue view "$NUM" --repo "$REPO" --json title --jq .title)"
+            git commit -q -m "Proposed change for #$NUM: $title" -m "Proposed by @analyzer. The analysis and the model patch are on the issue."
+            git push -q origin "HEAD:refs/heads/$BRANCH"
+            echo "SPEC_CHANGED=true" >> "$GITHUB_ENV"
+          fi
+      - name: Reply on the thread
+        if: always()
+        run: |
+          set -uo pipefail
+          mkdir -p "$WORK/out"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ -n "${MOLE_ANALYSIS_DIR:-}" ]; then
+            git -C "$MOLE_ANALYSIS_DIR" diff -- model analysis docs > "$WORK/out/model.patch" || true
+          fi
+          clip() { if [ "$(wc -c < "$1")" -gt 20000 ]; then head -c 20000 "$1"; printf '\n... (cut; the whole file is in the run artifacts)\n'; else cat "$1"; fi; }
+          {
+            if [ -s "$WORK/out/comment.md" ]; then
+              cat "$WORK/out/comment.md"
+            else
+              echo "@analyzer didn't finish a reply. The run log has the details."
+            fi
+            echo
+            if [ "${MODE:-}" = issue ] && [ "${SPEC_CHANGED:-false}" = true ]; then
+              git diff "origin/$BASE...HEAD" -- 'draft-*.md' > "$WORK/out/spec.patch"
+              echo "### Proposed change"
+              echo
+              echo "The spec change is on the branch [\`$BRANCH\`]($GITHUB_SERVER_URL/$REPO/tree/$BRANCH)."
+              echo "To open a PR, comment \`@analyzer make a PR\` here, or use [this compare link]($GITHUB_SERVER_URL/$REPO/compare/$BASE...$BRANCH?expand=1)."
+              echo "To change the proposal, comment \`@analyzer\` with what to change; it updates the same branch."
+              echo
+              echo "<details><summary>Spec diff</summary>"
+              echo
+              echo '```diff'
+              clip "$WORK/out/spec.patch"
+              echo '```'
+              echo "</details>"
+              echo
+            fi
+            if [ -s "$WORK/out/model.patch" ]; then
+              echo "<details><summary>Model change (apply in mole-formal-analysis with <code>git apply</code>)</summary>"
+              echo
+              echo '```diff'
+              clip "$WORK/out/model.patch"
+              echo '```'
+              echo "</details>"
+              echo
+            fi
+            echo "[Run log and artifacts]($run_url)"
+          } > "$WORK/reply.md"
+          gh issue comment "$NUM" --repo "$REPO" --body-file "$WORK/reply.md"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: analyzer-${{ github.run_id }}
+          path: ${{ runner.temp }}/analyzer/out
+          if-no-files-found: ignore
