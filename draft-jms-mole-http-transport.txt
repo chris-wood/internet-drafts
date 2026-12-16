@@ -5,10 +5,10 @@
 Network Working Group                                     S. Schlesinger
 Internet-Draft                                                Google LLC
 Intended status: Informational                                D. Jackson
-Expires: 6 May 2027                                              Mozilla
+Expires: 19 June 2027                                            Mozilla
                                                               T. Meunier
                                                               Cloudflare
-                                                         2 November 2026
+                                                        16 December 2026
 
 
                           MOLE HTTP Transport
@@ -55,7 +55,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 May 2027.
+   This Internet-Draft will expire on 19 June 2027.
 
 Copyright Notice
 
@@ -83,7 +83,8 @@ Table of Contents
      6.2.  Redeem & Issue
      6.3.  Presentation
      6.4.  Recovery
-     6.5.  Status Codes
+     6.5.  Signoff
+     6.6.  Status Codes
    7.  Security Considerations
    8.  IANA Considerations
      8.1.  Authentication Scheme
@@ -92,6 +93,7 @@ Table of Contents
      9.1.  Normative References
      9.2.  Informative References
    Acknowledgments
+   Changelog
    Authors' Addresses
 
 1.  Introduction
@@ -308,6 +310,17 @@ Table of Contents
    A Client that receives no Mole-Credential after sending a
    presentation keeps its pending state and MAY recover (Section 6.4).
 
+   A Moderator may indicate that it is holding the credential update for
+   future interactions.
+
+   Mole-Credential: held-for-update-0001="time"
+
+   A Client MAY submit a signoff request at any time before duration, or
+   a recovery request after.  A signoff request implies that the Client
+   expects a new challenge on interaction with the site, and will answer
+   it.  Clients SHOULD send a signoff request before time seconds from
+   receiving this response.
+
    Each credential type MUST define the challenge fields that partition
    cached Credentials, or state that its Credentials are not cacheable.
 
@@ -327,7 +340,20 @@ Table of Contents
    recorded NoUpdate.  Otherwise it answers 404 without Mole-Credential,
    whether or not a record exists.
 
-6.5.  Status Codes
+6.5.  Signoff
+
+   A Client MAY send a POST with empty content to the Redeem & Issue
+   endpoint it stored with the Credential:
+
+   Authorization: Mole signoff-0001="<recovery-handle>"
+
+   A MOLE Signoff is different from Recovery in that it implies a future
+   challenge will be honored with presentation.  Servers SHOULD send
+   back an updated credential summarizing the impact of behavior
+   observed based on whatever session mechanism they have, and
+   invalidate the clearence for that session.
+
+6.6.  Status Codes
 
    +===========================+====================+=================+
    | Outcome                   | Status             | Mole-Credential |
@@ -377,6 +403,37 @@ Table of Contents
        Moderator must not consume an Endorsement, or record NoUpdate,
        because a response would be too large.
 
+       Typical HTTP servers, proxies, and CDNs cap request headers at 8
+       to 16 KB.  Header-carried base64url payloads in Authorization fit
+       compact classical schemes, but post-quantum constructions exceed
+       those limits: under FAEST-EM-128f, a combined [VOLE-IHAT]
+       Redemption and [VOLE-ACT] IssuanceRequest is roughly 21 to 27 KB
+       in base64url (early- vs late-binding), and a [VOLE-ACT] spend
+       presentation is roughly 23 to 24 KB.
+
+       *  Redeem & Issue (Section 6.2) is already a POST to the Redeem &
+          Issue endpoint with an empty request body, so large
+          endorsement/credential combinations can be carried in the
+          binary request body (analogous to Section 6.1).  Any body-
+          carried profile must preserve Cache-Control: no-store on
+          responses, account for CORS Content-Type preflight on cross-
+          origin requests, and define explicit header-vs-body signaling
+          for hybrid deployments that offer both classical and post-
+          quantum suites at the same Redeem & Issue endpoint.
+
+       *  Presentation (Section 6.3) rides on arbitrary protected HTTP
+          requests, including GET, which has no defined request content
+          semantics (Section 9.3.1 of [HTTP]).  Supporting post-quantum
+          presentations on GET requests therefore requires a dedicated
+          Moderator presentation endpoint that accepts the binary
+          presentation in a POST body and returns a compact clearance
+          for the protected request.  That split introduces an extra
+          round trip (+1 RTT), bearer/cookie replay and CDN-caching
+          exposure for the compact clearance, and deferred refund
+          handling (since the Moderator cannot condition an inline
+          refund on the protected operation's outcome without using
+          held-for-update or signoff).
+
    2.  Challenge caching and reuse: when a Client may reuse a cached
        challenge (same Moderator, type, key and context, scope), and
        that reuse never permits reuse of a spent Credential or
@@ -420,11 +477,11 @@ Table of Contents
               <https://www.rfc-editor.org/rfc/rfc9110>.
 
    [PROTOCOLS]
-              Schlesinger, S., Jackson, D., and T. Meunier, "MoLE
+              Schlesinger, S., Jackson, D., and T. Meunier, "MOLE
               Protocols", Work in Progress, Internet-Draft, draft-jms-
-              mole-protocols-00, 6 July 2026,
+              mole-protocols-01, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-jms-mole-
-              protocols-00>.
+              protocols-01>.
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -441,9 +498,38 @@ Table of Contents
               Encodings", RFC 4648, DOI 10.17487/RFC4648, October 2006,
               <https://www.rfc-editor.org/rfc/rfc4648>.
 
+   [VOLE-ACT] "VOLE-ACT", n.d., <https://moderation-of-unlinkable-
+              endorsements.github.io/internet-drafts/draft-authors-mole-
+              vole-act.html>.
+
+   [VOLE-IHAT]
+              "VOLE-IHAT", n.d., <https://moderation-of-unlinkable-
+              endorsements.github.io/internet-drafts/draft-authors-mole-
+              vole-ihat.html>.
+
 Acknowledgments
 
    TODO acknowledge.
+
+Changelog
+
+   draft-jms-mole-http-transport-01
+
+   *  Select protocol types in parameter names and carry type-specific
+      payloads directly, removing the outer message wrappers.
+
+   *  Separate endorsement redemption from credential issuance
+      parameters and send Redeem & Issue to the configured endpoint.
+
+   *  Add recovery by handle and define status codes for fresh
+      presentations, duplicates, and recovery.  Distinguish an empty
+      update from a missing response.
+
+   *  Specify parameter validation, canonical base64url, caching, and
+      CORS rules.
+
+   *  Support batched EC-IHAT grants and require a media type parameter
+      identifying the endorsement type.
 
 Authors' Addresses
 

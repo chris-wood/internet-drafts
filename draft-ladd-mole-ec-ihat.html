@@ -17,26 +17,26 @@ without the Anchor being able to link the redemption to the issuance.
 pairing-free partially blind signature scheme, together with the group,
 encoding, and context-binding rules that both the Anchor and the Client follow. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="moderation" name="keyword">
 <meta content="endorsement" name="keyword">
 <meta content="unlinkability" name="keyword">
 <meta content="privacy" name="keyword">
 <meta content="draft-ladd-mole-ec-ihat-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.8
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.13.4
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.2
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-ladd-mole-ec-ihat.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1037,7 +1037,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1052,11 +1052,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">EC-IHAT</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Schlesinger, et al.</td>
-<td class="center">Expires 6 May 2027</td>
+<td class="center">Expires 19 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1069,12 +1069,12 @@ svg {
 <dd class="internet-draft">draft-ladd-mole-ec-ihat-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-02" class="published">2 November 2026</time>
+<time datetime="2026-12-16" class="published">16 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-06">6 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1133,7 +1133,7 @@ encoding, and context-binding rules that both the Anchor and the Client follow.<
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 6 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1328,7 +1328,10 @@ encoding, and context-binding rules that both the Anchor and the Client follow.<
             <p id="section-toc.1-1.12.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
-            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-changelog" class="internal xref">Changelog</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
 </li>
         </ul>
 </nav>
@@ -2872,6 +2875,8 @@ def ProofStatement(
 ) -&gt; bytes:
     (c, s_hat, y, t, nf) = endorsement
     n = len(anchor_set)
+    if not 1 &lt;= n &lt; 2**16:
+        raise ValueError("Anchor Set must contain 1 to 65535 keys")
 
     anchor_set_enc = b""
     for i in range(n):
@@ -2948,6 +2953,8 @@ def ProveIssuer(
     challenge_digest: bytes,
     rand: bytes,
 ) -&gt; tuple[Scalar, Scalar, Sequence[Element], Sequence[Scalar]]:
+    if not 1 &lt;= len(anchor_set) &lt; 2**16:
+        raise ValueError("Anchor Set must contain 1 to 65535 keys")
     Y = Statements(anchor_set, X_hat)
     q = Depth(len(anchor_set))
     if not 0 &lt;= index &lt; len(anchor_set):
@@ -3043,7 +3050,7 @@ def VerifyIssuer(
     openings: Sequence[Scalar],
 ) -&gt; bool:
     n = len(anchor_set)
-    if n == 0:
+    if not 1 &lt;= n &lt; 2**16:
         return False
 
     Y = Statements(anchor_set, X_hat)
@@ -3128,6 +3135,8 @@ def Redeem(
 ) -&gt; Redemption:
     (c, s, y, t, nf) = endorsement
     n = len(anchor_set)
+    if not 1 &lt;= n &lt; 2**16:
+        raise ValueError("Anchor Set must contain 1 to 65535 keys")
 
     if not 0 &lt;= index &lt; n:
         raise ValueError("index is outside the Anchor Set")
@@ -3250,7 +3259,9 @@ struct {
 that it verifies under <code>rerandomized_key</code> (<a href="#rerandomization" class="auto internal xref">Section 6.1</a>), not the
 Endorsement the Client stored, which the Client <span class="bcp14">MUST NOT</span> send.<a href="#section-6.5-3" class="pilcrow">¶</a></p>
 <p id="section-6.5-4">A Moderator deserializes a <code>Redemption</code> against its Anchor Set of <code>n</code> keys, as
-in <a href="#wire" class="auto internal xref">Section 5.6</a>. It <span class="bcp14">MUST</span> raise a <code>DeserializeError</code> unless <code>commitment_keys</code> is
+in <a href="#wire" class="auto internal xref">Section 5.6</a>. The Anchor Set <span class="bcp14">MUST</span> contain between 1 and <code>2^16 - 1</code> keys,
+inclusive, matching the two-byte count in <code>ProofStatement</code>. It <span class="bcp14">MUST</span> raise a
+<code>DeserializeError</code> for an out-of-range count or unless <code>commitment_keys</code> is
 <code>Depth(n) * Ne</code> bytes long and <code>openings</code> is <code>Depth(n) * Ns</code> bytes long
 (<a href="#pbvc" class="auto internal xref">Section 6.2.2</a>).<a href="#section-6.5-4" class="pilcrow">¶</a></p>
 </section>
@@ -3545,7 +3556,7 @@ epoch and the size of a Moderator's Anchor Set; see <span>[<a href="#ARCH" class
 <dl class="references">
 <dt id="ARCH">[ARCH]</dt>
         <dd>
-<span class="refAuthor">Schlesinger, S.</span>, <span class="refAuthor">Jackson, D.</span>, and <span class="refAuthor">T. Meunier</span>, <span class="refTitle">"Moderation of unLinkable Endorsements (MoLE) Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-jms-mole-architecture-00</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-00">https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-00</a>&gt;</span>. </dd>
+<span class="refAuthor">Schlesinger, S.</span>, <span class="refAuthor">Jackson, D.</span>, and <span class="refAuthor">T. Meunier</span>, <span class="refTitle">"Moderation of unLinkable Endorsements (MOLE) Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-jms-mole-architecture-01</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-01">https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-01</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="HASH2CURVE">[HASH2CURVE]</dt>
         <dd>
@@ -3894,8 +3905,21 @@ redeem1.nf =
 improvements to the protocol description.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="authors-addresses">
+<div id="changelog">
 <section id="appendix-C">
+      <h2 id="name-changelog">
+<a href="#name-changelog" class="section-name selfRef">Changelog</a>
+      </h2>
+<p id="appendix-C-1">draft-ladd-mole-ec-ihat-00<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-2.1">
+          <p id="appendix-C-2.1.1">Initial version.<a href="#appendix-C-2.1.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-D">
       <h2 id="name-authors-addresses">
 <a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
       </h2>

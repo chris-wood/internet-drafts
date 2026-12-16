@@ -16,26 +16,26 @@ credential protocols, by which a Moderator issues, verifies, and updates
 per-Client state without being able to link presentations. It also
 establishes the registries that identify these protocols. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="moderation" name="keyword">
 <meta content="endorsement" name="keyword">
 <meta content="unlinkability" name="keyword">
 <meta content="privacy" name="keyword">
 <meta content="draft-jms-mole-protocols-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.8
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.13.4
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.2
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-jms-mole-protocols.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1036,7 +1036,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1051,11 +1051,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">MOLE Protocols</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Schlesinger, et al.</td>
-<td class="center">Expires 6 May 2027</td>
+<td class="center">Expires 19 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1068,12 +1068,12 @@ svg {
 <dd class="internet-draft">draft-jms-mole-protocols-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-02" class="published">2 November 2026</time>
+<time datetime="2026-12-16" class="published">16 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-06">6 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1131,7 +1131,7 @@ establishes the registries that identify these protocols.<a href="#section-abstr
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 6 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1272,6 +1272,11 @@ establishes the registries that identify these protocols.<a href="#section-abstr
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-key-rotation-and-discovery" class="internal xref">Key Rotation and Discovery</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-large-public-keys-and-post-" class="internal xref">Large Public Keys and Post-Quantum Anchor Sets</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
             <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-privacy-considerations" class="internal xref">Privacy Considerations</a></p>
@@ -1340,7 +1345,10 @@ establishes the registries that identify these protocols.<a href="#section-abstr
             <p id="section-toc.1-1.12.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.13">
-            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+            <p id="section-toc.1-1.13.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-changelog" class="internal xref">Changelog</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.14">
+            <p id="section-toc.1-1.14.1"><a href="#appendix-D" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
 </li>
         </ul>
 </nav>
@@ -1392,43 +1400,48 @@ appear in all capitals, as shown here.<a href="#section-2-1" class="pilcrow">¶<
 is the variable-length integer of <span><a href="https://rfc-editor.org/rfc/rfc9000#section-16" class="relref">Section 16</a> of [<a href="#QUIC" class="cite xref">QUIC</a>]</span>, in its shortest
 encoding. A recipient <span class="bcp14">MUST</span> reject a non-shortest length or trailing bytes.
 All constants are in network byte order.<a href="#section-2-2" class="pilcrow">¶</a></p>
-<p id="section-2-3">This document uses the following terms for protocol actions:<a href="#section-2-3" class="pilcrow">¶</a></p>
+<p id="section-2-3">This document uses the following terms:<a href="#section-2-3" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-2-4">
-        <dt id="section-2-4.1">Grant:</dt>
+        <dt id="section-2-4.1">Endorsement:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.2">
-          <p id="section-2-4.2.1">An Anchor gives a Client an Endorsement.<a href="#section-2-4.2.1" class="pilcrow">¶</a></p>
+          <p id="section-2-4.2.1">A cryptographic object granted by an Anchor to a Client (<span>[<a href="#ARCHITECTURE" class="cite xref">ARCHITECTURE</a>]</span>).<a href="#section-2-4.2.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-2-4.3">Redeem:</dt>
+<dt id="section-2-4.3">Grant:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.4">
-          <p id="section-2-4.4.1">A Client proves possession of an Endorsement to a Moderator. The endorsement
+          <p id="section-2-4.4.1">An Anchor gives a Client an Endorsement.<a href="#section-2-4.4.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.5">Redeem:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.6">
+          <p id="section-2-4.6.1">A Client proves possession of an Endorsement to a Moderator. The endorsement
 protocol defines the redemption scope and consequences of reuse. A Client
 <span class="bcp14">SHOULD NOT</span> redeem the same Endorsement at a second Moderator because reuse
-can make its activity linkable.<a href="#section-2-4.4.1" class="pilcrow">¶</a></p>
+can make its activity linkable.<a href="#section-2-4.6.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-2-4.5">Issue:</dt>
-        <dd style="margin-left: 1.5em" id="section-2-4.6">
-          <p id="section-2-4.6.1">A Moderator gives a Client a Credential in return for a redemption.<a href="#section-2-4.6.1" class="pilcrow">¶</a></p>
-</dd>
-        <dd class="break"></dd>
-<dt id="section-2-4.7">Present:</dt>
+<dt id="section-2-4.7">Issue:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.8">
-          <p id="section-2-4.8.1">A Client shows a Credential to a Moderator. Each Credential can be accepted
-once within the Moderator's configured replay protection scope, with or
-without replacement.<a href="#section-2-4.8.1" class="pilcrow">¶</a></p>
+          <p id="section-2-4.8.1">A Moderator gives a Client a Credential in return for a redemption.<a href="#section-2-4.8.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-2-4.9">Update:</dt>
+<dt id="section-2-4.9">Present:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.10">
-          <p id="section-2-4.10.1">The Moderator's adjustment to a presented Credential, returned in the
-same exchange.<a href="#section-2-4.10.1" class="pilcrow">¶</a></p>
+          <p id="section-2-4.10.1">A Client shows a Credential to a Moderator. Each Credential can be accepted
+once within the Moderator's configured replay protection scope, with or
+without replacement.<a href="#section-2-4.10.1" class="pilcrow">¶</a></p>
 </dd>
         <dd class="break"></dd>
-<dt id="section-2-4.11">Finalize:</dt>
+<dt id="section-2-4.11">Update:</dt>
         <dd style="margin-left: 1.5em" id="section-2-4.12">
-          <p id="section-2-4.12.1">The Client-local step that turns a protocol response into a stored
-Endorsement or Credential.<a href="#section-2-4.12.1" class="pilcrow">¶</a></p>
+          <p id="section-2-4.12.1">The Moderator's adjustment to a presented Credential, returned in the
+same exchange.<a href="#section-2-4.12.1" class="pilcrow">¶</a></p>
+</dd>
+        <dd class="break"></dd>
+<dt id="section-2-4.13">Finalize:</dt>
+        <dd style="margin-left: 1.5em" id="section-2-4.14">
+          <p id="section-2-4.14.1">The Client-local step that turns a protocol response into a stored
+Endorsement or Credential.<a href="#section-2-4.14.1" class="pilcrow">¶</a></p>
 </dd>
       <dd class="break"></dd>
 </dl>
@@ -1452,24 +1465,10 @@ as absent and rejects an unknown required presentation. Moderator Challenge
 material is never sent to an Anchor by the Client.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <p id="section-3.1-2">The value 0x0000 is reserved in both registries and <span class="bcp14">MUST NOT</span> appear on the
 wire. Endorsement type 0x0001 means that no Endorsement is required.<a href="#section-3.1-2" class="pilcrow">¶</a></p>
-<p id="section-3.1-3">These canonical Challenge encodings are hash inputs, not HTTP payload
-wrappers. Both parties reconstruct them from the selected type and decoded
-type-specific payload, preserving the cryptographic transcripts:<a href="#section-3.1-3" class="pilcrow">¶</a></p>
-<div class="lang-tls-presentation sourcecode" id="section-3.1-4">
-<pre>
-struct {
-  uint16 endorsement_type;
-  opaque challenge&lt;V&gt;;      /* RedemptionChallenge */
-} ModeratorChallenge;
-
-struct {
-  uint16 credential_type;
-  opaque challenge&lt;V&gt;;      /* type-specific Challenge */
-} CredentialChallenge;
-</pre><a href="#section-3.1-4" class="pilcrow">¶</a>
-</div>
-<p id="section-3.1-5">Hashes cover these bytes, never HTTP parameter names, quoting, or base64url
-text.<a href="#section-3.1-5" class="pilcrow">¶</a></p>
+<p id="section-3.1-3">A Moderator Challenge has no payload wrapper. The HTTP challenge parameter
+identifies the endorsement or credential type, and the
+decoded payload is the type-specific Challenge. Hashes cover those decoded
+octets, never HTTP parameter names, quoting, or base64url text.<a href="#section-3.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="greasing">
@@ -1511,7 +1510,7 @@ Context can include the complete Moderator Challenge, a digest of it, or
 selected fields. Moderator Challenge and Context are therefore not
 interchangeable terms.<a href="#section-3.3-2" class="pilcrow">¶</a></p>
 <p id="section-3.3-3">Each credential protocol defines the contents of its type-specific
-<code>CredentialChallenge</code> body. Endorsement protocols use the common Challenge in
+Challenge. Endorsement protocols use the common Challenge in
 <a href="#challenge-binding" class="auto internal xref">Section 4.1</a>. For a new operation, a Moderator <span class="bcp14">MUST</span> be able to
 verify, from retained state or by recomputing the Challenge, that a response
 uses a Challenge it issued and that remains valid. A credential protocol can return an already accepted result after its
@@ -1597,7 +1596,12 @@ Issue flow (<a href="#credential-protocols" class="auto internal xref">Section 5
         </figcaption></figure>
 </div>
 <p id="section-4-3">The endorsement type determines how many exchanges are needed and the message
-at each step.<a href="#section-4-3" class="pilcrow">¶</a></p>
+at each step. An endorsement type's grant may require multiple exchanges (for
+example, <a href="#ec-ihat" class="auto internal xref">Section 4.4</a> uses two HTTP exchanges because the Anchor speaks first)
+or a single request/response exchange (two-move protocols where the Client
+speaks first, sending one or more issuance requests and receiving signatures in
+one HTTP <code>POST</code>). Both patterns use the same grant media types (<a href="#iana" class="auto internal xref">Section 9</a>), with
+the endorsement type defining the binary request and response formats.<a href="#section-4-3" class="pilcrow">¶</a></p>
 <p id="section-4-4">Every endorsement protocol defines a <code>Redemption</code> structure, sent with the
 issuance request in Redeem &amp; Issue (<a href="#credential-protocols" class="auto internal xref">Section 5</a>).<a href="#section-4-4" class="pilcrow">¶</a></p>
 <div id="challenge-binding">
@@ -1605,7 +1609,7 @@ issuance request in Redeem &amp; Issue (<a href="#credential-protocols" class="a
         <h3 id="name-redemption-challenge-bindin">
 <a href="#section-4.1" class="section-number selfRef">4.1. </a><a href="#name-redemption-challenge-bindin" class="section-name selfRef">Redemption Challenge Binding</a>
         </h3>
-<p id="section-4.1-1">The type-specific body of <code>ModeratorChallenge</code> is:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.1-1">The Moderator Challenge for a redemption is:<a href="#section-4.1-1" class="pilcrow">¶</a></p>
 <div class="lang-tls-presentation sourcecode" id="section-4.1-2">
 <pre>
 struct {
@@ -1635,9 +1639,9 @@ challenge_digest = SHA-256(moderator_challenge)
 <p id="section-4.1-8">The values are defined as follows:<a href="#section-4.1-8" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-4.1-9.1">
-            <p id="section-4.1-9.1.1"><code>moderator_challenge</code> is the canonical <code>ModeratorChallenge</code> reconstructed
-from the selected endorsement type and decoded challenge payload (<a href="#common" class="auto internal xref">Section 3</a>).
-It is not required to contain an origin.<a href="#section-4.1-9.1.1" class="pilcrow">¶</a></p>
+            <p id="section-4.1-9.1.1"><code>moderator_challenge</code> is the encoded <code>RedemptionChallenge</code>, as decoded
+from the Moderator Challenge payload (<a href="#common" class="auto internal xref">Section 3</a>). It is not required to
+contain an origin.<a href="#section-4.1-9.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-4.1-9.2">
             <p id="section-4.1-9.2.1"><code>challenge_digest</code> is the 32-octet SHA-256 digest of
@@ -1647,12 +1651,12 @@ encoding. SHA-256 is defined in <span>[<a href="#SHA2" class="cite xref">SHA2</a
         </ul>
 <p id="section-4.1-10"><code>challenge_digest</code> enters the Fiat-Shamir transcript in both EC-IHAT and
 Longfellow, but is not a Longfellow circuit public input. A redemption created
-for one <code>ModeratorChallenge</code> does not verify under another, so a Moderator
+for one <code>RedemptionChallenge</code> does not verify under another, so a Moderator
 that accepts only the <code>redemption_context</code> it constructs rejects a
 redemption made under another Moderator's challenge. This does not stop a
 Moderator that relays another Moderator's challenge to the Client.<a href="#section-4.1-10" class="pilcrow">¶</a></p>
 <p id="section-4.1-11">The <code>Challenge</code> algorithm and <code>ChallengeMessage</code> in EC-IHAT issuance are
-defined by <span>[<a href="#EC-IHAT" class="cite xref">EC-IHAT</a>]</span> and are unrelated to a <code>ModeratorChallenge</code>.<a href="#section-4.1-11" class="pilcrow">¶</a></p>
+defined by <span>[<a href="#EC-IHAT" class="cite xref">EC-IHAT</a>]</span> and are unrelated to a <code>RedemptionChallenge</code>.<a href="#section-4.1-11" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="abstract-endorsement-api">
@@ -2024,14 +2028,14 @@ exchange.<a href="#section-5-1" class="pilcrow">¶</a></p>
               <path d="M 320,32 L 416,32" fill="none" stroke="black"></path>
               <path d="M 8,64 L 80,64" fill="none" stroke="black"></path>
               <path d="M 320,64 L 416,64" fill="none" stroke="black"></path>
-              <path d="M 48,96 L 120,96" fill="none" stroke="black"></path>
+              <path d="M 48,96 L 112,96" fill="none" stroke="black"></path>
               <path d="M 288,96 L 368,96" fill="none" stroke="black"></path>
               <path d="M 40,112 L 64,112" fill="none" stroke="black"></path>
               <path d="M 312,112 L 360,112" fill="none" stroke="black"></path>
               <path d="M 48,128 L 128,128" fill="none" stroke="black"></path>
               <path d="M 280,128 L 368,128" fill="none" stroke="black"></path>
-              <path d="M 48,208 L 112,208" fill="none" stroke="black"></path>
-              <path d="M 288,208 L 368,208" fill="none" stroke="black"></path>
+              <path d="M 48,208 L 160,208" fill="none" stroke="black"></path>
+              <path d="M 256,208 L 368,208" fill="none" stroke="black"></path>
               <path d="M 40,224 L 104,224" fill="none" stroke="black"></path>
               <path d="M 296,224 L 360,224" fill="none" stroke="black"></path>
               <path d="M 48,240 L 160,240" fill="none" stroke="black"></path>
@@ -2045,7 +2049,7 @@ exchange.<a href="#section-5-1" class="pilcrow">¶</a></p>
               <g class="text">
                 <text x="44" y="52">Client</text>
                 <text x="368" y="52">Moderator</text>
-                <text x="204" y="100">ModeratorChallenge</text>
+                <text x="200" y="100">RedemptionChallenge</text>
                 <text x="116" y="116">Redemption</text>
                 <text x="168" y="116">+</text>
                 <text x="240" y="116">IssuanceRequest</text>
@@ -2057,7 +2061,7 @@ exchange.<a href="#section-5-1" class="pilcrow">¶</a></p>
                 <text x="40" y="164">|</text>
                 <text x="32" y="180">.</text>
                 <text x="48" y="180">.</text>
-                <text x="200" y="212">CredentialChallenge</text>
+                <text x="208" y="212">Challenge</text>
                 <text x="200" y="228">PresentationAndUpdate</text>
                 <text x="200" y="244">Update?</text>
                 <text x="36" y="260">Finalize</text>
@@ -2204,10 +2208,10 @@ unavailable recovery result does not establish <code>ACCEPTED_NO_UPDATE</code>.<
 <p id="section-5.2-1">Credential type: 0x0001.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
 <p id="section-5.2-2">An EC-ACT Credential, specified in <span>[<a href="#EC-ACT" class="cite xref">EC-ACT</a>]</span>, carries a hidden <em>balance</em> <code>c</code>, a
 number of credits. The Moderator issues a Credential with an initial
-balance of its choosing. A presentation <em>spends</em> a public amount <code>s</code>,
-proving that the balance covers it, and may accept a <em>top-up</em> of at most
-<code>a</code> that the challenge offers. In the same exchange the Moderator issues a <em>refund</em>
-message with a return amount <code>t</code> of its choosing, with <code>0 &lt;= t &lt;= s + a</code>.
+balance of its choosing. A presentation spends a public <code>spend_amount</code> (<code>s</code>),
+proving that the balance covers it, and may accept a top-up of at most
+<code>max_top_up</code> (<code>a</code>) that the challenge offers. In the same exchange the Moderator issues a <em>refund</em>
+message with a <code>return_amount</code> (<code>t</code>) of its choosing, with <code>0 &lt;= t &lt;= s + a</code>.
 The Client finalizes this message into a fresh Credential with balance
 <code>c - s + t</code>. The presentation reveals <code>s</code>, <code>a</code>, and a single-use nullifier;
 the balance is hidden beyond the public amounts and predicates
@@ -2321,7 +2325,9 @@ last byte of <code>key_id</code>.<a href="#section-5.2.1-2.2.1" class="pilcrow">
             <dd class="break"></dd>
 <dt id="section-5.2.1-2.5">Balance Width</dt>
             <dd style="margin-left: 1.5em" id="section-5.2.1-2.6">
-              <p id="section-5.2.1-2.6.1"><code>L</code>, fixed for the lifetime of the key and credential context (<span>[<a href="#EC-ACT" class="cite xref">EC-ACT</a>]</span>).<a href="#section-5.2.1-2.6.1" class="pilcrow">¶</a></p>
+              <p id="section-5.2.1-2.6.1"><code>L</code>, fixed for the lifetime of the key and credential context (<span>[<a href="#EC-ACT" class="cite xref">EC-ACT</a>]</span>).
+Balances and amounts are integers in <code>[0, 2^L)</code>. For example, <code>L = 8</code>
+permits values from 0 to 255.<a href="#section-5.2.1-2.6.1" class="pilcrow">¶</a></p>
 </dd>
             <dd class="break"></dd>
 <dt id="section-5.2.1-2.7">Credential Context</dt>
@@ -2346,10 +2352,13 @@ ctx_cred = credential_context || I2OSP(L, 1)
 </pre><a href="#section-5.2.1-4" class="pilcrow">¶</a>
 </div>
 <p id="section-5.2.1-5">which includes <code>L</code> as <span>[<a href="#EC-ACT" class="cite xref">EC-ACT</a>]</span> recommends. A Moderator expires every
-outstanding Credential under a key by publishing a new <code>credential_context</code>,
+outstanding Credential under a key by retiring its <code>credential_context</code>,
 without changing the key. A refund is issued under the context of the spent
-Credential, so balances do not carry over to a new context. A Moderator
-<span class="bcp14">SHOULD</span> announce the successor context and a grace period before expiry.
+Credential, so balances do not carry over to a new context. Moderators can
+accept old and new credential contexts during a transition period to ensure
+a seamless transition across clients. Dropping support for an old credential
+context also drops support for clients which have not discovered the new
+credential context.
 Clients obtain Credentials under the new context through Redeem &amp; Issue;
 this document does not specify balance migration.<a href="#section-5.2.1-5" class="pilcrow">¶</a></p>
 <p id="section-5.2.1-6">A Moderator <span class="bcp14">MAY</span> have several active keys, for instance during a rotation. It
@@ -2427,17 +2436,17 @@ and the scope of the authorization it asks for:<a href="#section-5.2.3-1" class=
 <div class="lang-tls-presentation sourcecode" id="section-5.2.3-2">
 <pre>
 struct {
-  uint64 s;
-  uint64 a;
+  uint64 spend_amount;
+  uint64 max_top_up;
   opaque credential_context&lt;V&gt;;
   opaque request_context&lt;V&gt;;
 } Challenge;
 </pre><a href="#section-5.2.3-2" class="pilcrow">¶</a>
 </div>
-<p id="section-5.2.3-3"><code>s</code> is the amount to spend and is the Predicate of <span>[<a href="#ARCHITECTURE" class="cite xref">ARCHITECTURE</a>]</span>: a
-presentation succeeds only if the balance is at least <code>s</code>. <code>a</code> is the
-largest top-up the Moderator offers in this presentation, <code>0</code> if none. A
-challenge with <code>s = a = 0</code> asks for a refresh, which replaces the nullifier
+<p id="section-5.2.3-3"><code>spend_amount</code> is the Predicate of <span>[<a href="#ARCHITECTURE" class="cite xref">ARCHITECTURE</a>]</span>: a
+presentation succeeds only if the balance is at least <code>spend_amount</code>.
+<code>max_top_up</code> is the largest top-up the Moderator offers in this presentation,
+<code>0</code> if none. A challenge with <code>s = a = 0</code> asks for a refresh, which replaces the nullifier
 and leaves the balance unchanged, since <code>t &lt;= s + a = 0</code>. A Moderator that
 wants to lower balances challenges with <code>s &gt; 0</code> and returns <code>t &lt; s</code>; one that
 wants to raise them offers <code>a &gt; 0</code>. <code>credential_context</code> repeats the
@@ -2455,10 +2464,9 @@ partitions cached Credentials.<a href="#section-5.2.3-3" class="pilcrow">¶</a><
 ctx_spend = SHA-256(credential_challenge)
 </pre><a href="#section-5.2.3.1-2" class="pilcrow">¶</a>
 </div>
-<p id="section-5.2.3.1-3">where <code>credential_challenge</code> is the canonical encoding of the
-<code>CredentialChallenge</code> (<a href="#common" class="auto internal xref">Section 3</a>), reconstructed with its <code>credential_type</code>
-and the length-prefixed EC-ACT <code>Challenge</code>. The Client hashes those octets, not
-their base64url encoding. This digest is separate from the redemption digest
+<p id="section-5.2.3.1-3">where <code>credential_challenge</code> is the encoded EC-ACT <code>Challenge</code>, as decoded
+from the Moderator Challenge payload (<a href="#common" class="auto internal xref">Section 3</a>). The Client hashes those
+octets, not their base64url encoding. This digest is separate from the redemption digest
 of <a href="#challenge-binding" class="auto internal xref">Section 4.1</a>.<a href="#section-5.2.3.1-3" class="pilcrow">¶</a></p>
 <p id="section-5.2.3.1-4">The presentation does not carry the challenge. The Moderator determines the
 challenge a presentation answers from its policy and the request it is
@@ -2502,7 +2510,8 @@ the message formats, and the nullifier rules are the same.<a href="#section-5.2.
             </h5>
 <p id="section-5.2.3.2-1">A Client that holds no Usable Credential (<a href="#ec-act-client-state" class="auto internal xref">Section 5.2.4</a>) for this
 Moderator under the challenged <code>credential_context</code>, or whose Credential
-<code>ProveSpend</code> would reject for the challenged <code>s</code> and <code>a</code>, does not present.
+<code>ProveSpend</code> would reject for the challenged <code>spend_amount</code> and <code>max_top_up</code>,
+does not present.
 It runs Redeem &amp; Issue, first obtaining an Endorsement if the Moderator
 requires one (<a href="#endorsement-protocols" class="auto internal xref">Section 4</a>).<a href="#section-5.2.3.2-1" class="pilcrow">¶</a></p>
 <p id="section-5.2.3.2-2">Otherwise the Client computes <code>ctx_spend</code>, runs
@@ -2540,8 +2549,8 @@ an unrecorded nullifier proceeds to step 2.<a href="#section-5.2.3.2-6.1.1" clas
               <li id="section-5.2.3.2-6.2">
                 <p id="section-5.2.3.2-6.2.1">It determines the challenge (<a href="#ec-act-challenge-binding" class="auto internal xref">Section 5.2.3.1</a>), and checks
 that its <code>credential_context</code> is accepted for that key and that
-<code>spend.s</code> and <code>spend.a</code> equal its <code>s</code> and <code>a</code>. It rejects the presentation
-if any check fails.<a href="#section-5.2.3.2-6.2.1" class="pilcrow">¶</a></p>
+<code>spend.s</code> and <code>spend.a</code> equal its <code>spend_amount</code> and <code>max_top_up</code>. It rejects
+the presentation if any check fails.<a href="#section-5.2.3.2-6.2.1" class="pilcrow">¶</a></p>
 </li>
               <li id="section-5.2.3.2-6.3">
                 <p id="section-5.2.3.2-6.3.1">It runs <code>VerifySpend(skM, ctx_cred, ctx_spend, spend)</code>, decides under its
@@ -2785,9 +2794,8 @@ Each configured token key has its own <code>TokenChallenge</code> (<a href="#key
 A token is verified against the <code>TokenChallenge</code> of the key it was issued
 under. Initial issuance and replacements use the <code>TokenChallenge</code> of the
 issuance key.<a href="#section-5.3.2-5" class="pilcrow">¶</a></p>
-<p id="section-5.3.2-6">The type-specific body of <code>CredentialChallenge</code> is the issuance key's
-<code>TokenChallenge</code>. A Client <span class="bcp14">MUST</span> reject a <code>CredentialChallenge</code> whose
-<code>TokenChallenge</code> differs from it. The Client presents a token issued under
+<p id="section-5.3.2-6">The type-specific Challenge is the issuance key's <code>TokenChallenge</code>. A
+Client <span class="bcp14">MUST</span> reject a Challenge that differs from it. The Client presents a token issued under
 any accepted key, and builds <code>token_request</code> under the issuance key.<a href="#section-5.3.2-6" class="pilcrow">¶</a></p>
 <p id="section-5.3.2-7"><code>TokenChallenge</code> is fixed when the token is issued, before the operation in
 which it is presented. It <span class="bcp14">MUST</span> be the same for every Client using a given
@@ -2972,8 +2980,46 @@ to different Clients partitions them (<span>[<a href="#ARCHITECTURE" class="cite
 <p id="section-6-8">The serialization, for instance JSON or CBOR, is to be defined with the
 configuration's authentication and consistency checks. In JSON, <code>bstr</code>
 values are unpadded base64url strings.<a href="#section-6-8" class="pilcrow">¶</a></p>
-<p id="section-6-9">TODO: define how a Client discovers the configuration URI, and the
-configuration media type, together with the serialization.<a href="#section-6-9" class="pilcrow">¶</a></p>
+<div id="pq-anchor-sets">
+<section id="section-6.1">
+        <h3 id="name-large-public-keys-and-post-">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-large-public-keys-and-post-" class="section-name selfRef">Large Public Keys and Post-Quantum Anchor Sets</a>
+        </h3>
+<p id="section-6.1-1"><a href="#ec-ihat" class="auto internal xref">Section 4.4</a> inlines 33-byte elliptic-curve public keys directly in
+<code>anchor-set</code>, which remains compact for dozens of Anchors. Post-quantum
+endorsement types can have much larger keys: for example, a UOV (<code>uov-Ip</code>)
+compact public key is 45.5 KiB (46,591 bytes) raw, so inlining 64 such keys in
+JSON Moderator configuration takes roughly 4 MB of base64url JSON per issuance
+epoch (and more when overlapping epochs are published).<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.1-2">Future endorsement registrations with large public keys can instead reference
+keys in <code>anchor-set</code> by a fixed-length 32-byte collision-resistant digest
+(roughly 2.8 KB of base64url JSON for 64 Anchors), allowing Clients to cache
+immutable key bytes independently across epochs and Moderators while keeping
+exact key binding and ordering in the Moderator's configuration.<a href="#section-6.1-2" class="pilcrow">¶</a></p>
+<p id="section-6.1-3">Digest-referenced Anchor Sets introduce two deployment hazards that
+implementations need to handle carefully:<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.1-4.1">
+            <p id="section-6.1-4.1.1">Negative-cache (<code>N - 1</code> cache-miss) oracle: a Client already holds its
+issuing Anchor's public key <code>P[i]</code> from the Grant exchange. If the Client
+fetches only uncached keys in <code>anchor-set</code> by digest at redemption time, it
+requests the <code>N - 1</code> other keys and omits <code>P[i]</code>, leaking the issuing Anchor
+by omission.<a href="#section-6.1-4.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-4.2">
+            <p id="section-6.1-4.2.1">Per-Anchor-origin fetches: fetching public keys directly from each Anchor's
+origin exposes IP and timing metadata, introduces <code>N</code>-way availability
+fragility (a single unreachable Anchor stalls redemption), and incurs about
+2.8 MiB (3 MB) of cold-load downloads before redemption for a 64-Anchor set.<a href="#section-6.1-4.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-6.1-5">Proactively populating key caches from a shared consistency mirror or bundled
+key directory avoids both the negative-cache leak and per-Anchor fetch stalls
+(<span>[<a href="#ARCHITECTURE" class="cite xref">ARCHITECTURE</a>]</span>).<a href="#section-6.1-5" class="pilcrow">¶</a></p>
+<p id="section-6.1-6">TODO: define how a Client discovers the configuration URI, and the
+configuration media type, together with the serialization.<a href="#section-6.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="privacy-considerations">
@@ -3126,10 +3172,10 @@ once the context is no longer accepted (<a href="#security-considerations" class
 <dt id="section-8.1-1.3">Amounts:</dt>
           <dd style="margin-left: 1.5em" id="section-8.1-1.4">
             <p id="section-8.1-1.4.1">Step 2 of <a href="#ec-act-spend" class="auto internal xref">Section 5.2.3.2</a> requires <code>spend.s</code> and <code>spend.a</code> to equal the
-challenge's <code>s</code> and <code>a</code>. Accepting another <code>s</code> would let the Client choose
-its charge, and accepting a larger <code>a</code> would let it choose how far its
-balance may rise. <span>[<a href="#EC-ACT" class="cite xref">EC-ACT</a>]</span> gives the range checks that credit conservation
-needs.<a href="#section-8.1-1.4.1" class="pilcrow">¶</a></p>
+challenge's <code>spend_amount</code> and <code>max_top_up</code>. Accepting another <code>s</code> would let
+the Client choose its charge, and accepting a larger <code>a</code> would let it choose
+how far its balance may rise. <span>[<a href="#EC-ACT" class="cite xref">EC-ACT</a>]</span> gives the range checks that credit
+conservation needs.<a href="#section-8.1-1.4.1" class="pilcrow">¶</a></p>
 </dd>
           <dd class="break"></dd>
 <dt id="section-8.1-1.5">Credential sharing:</dt>
@@ -3524,7 +3570,7 @@ remain to be specified.<a href="#section-9.3-3.1.1" class="pilcrow">¶</a></p>
 <dl class="references">
 <dt id="ARCHITECTURE">[ARCHITECTURE]</dt>
         <dd>
-<span class="refAuthor">Schlesinger, S.</span>, <span class="refAuthor">Jackson, D.</span>, and <span class="refAuthor">T. Meunier</span>, <span class="refTitle">"Moderation of unLinkable Endorsements (MoLE) Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-jms-mole-architecture-00</span>, <time datetime="2026-07-06" class="refDate">6 July 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-00">https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-00</a>&gt;</span>. </dd>
+<span class="refAuthor">Schlesinger, S.</span>, <span class="refAuthor">Jackson, D.</span>, and <span class="refAuthor">T. Meunier</span>, <span class="refTitle">"Moderation of unLinkable Endorsements (MOLE) Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-jms-mole-architecture-01</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-01">https://datatracker.ietf.org/doc/html/draft-jms-mole-architecture-01</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="CDDL">[CDDL]</dt>
         <dd>
@@ -3532,11 +3578,11 @@ remain to be specified.<a href="#section-9.3-3.1.1" class="pilcrow">¶</a></p>
 <dd class="break"></dd>
 <dt id="EC-ACT">[EC-ACT]</dt>
         <dd>
-<span class="refTitle">"EC-ACT: Anonymous Credit Tokens"</span>, <span>n.d.</span>, <span>&lt;<a href="https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/draft-schlesinger-mole-ec-act.html">https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/draft-schlesinger-mole-ec-act.html</a>&gt;</span>. </dd>
+<span class="refAuthor">Schlesinger, S.</span>, <span class="refAuthor">Katz, J.</span>, and <span class="refAuthor">A. F. Faz-Hernandez</span>, <span class="refTitle">"EC-ACT: Anonymous Credit Tokens"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-schlesinger-mole-ec-act-00</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-schlesinger-mole-ec-act-00">https://datatracker.ietf.org/doc/html/draft-schlesinger-mole-ec-act-00</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="EC-IHAT">[EC-IHAT]</dt>
         <dd>
-<span class="refTitle">"EC-IHAT: Issuer-Hiding Anonymous Tokens"</span>, <span>n.d.</span>, <span>&lt;<a href="https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/draft-ladd-mole-ec-ihat.html">https://moderation-of-unlinkable-endorsements.github.io/internet-drafts/draft-ladd-mole-ec-ihat.html</a>&gt;</span>. </dd>
+<span class="refAuthor">Schlesinger, S.</span>, <span class="refAuthor">Ladd, W.</span>, and <span class="refAuthor">D. I. Mohan</span>, <span class="refTitle">"EC-IHAT: Issuer-Hiding Anonymous Tokens"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ladd-mole-ec-ihat-00</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ladd-mole-ec-ihat-00">https://datatracker.ietf.org/doc/html/draft-ladd-mole-ec-ihat-00</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="IANA">[IANA]</dt>
         <dd>
@@ -3634,12 +3680,12 @@ Moderator.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
               <path d="M 200,128 L 216,128" fill="none" stroke="black"></path>
               <path d="M 48,144 L 72,144" fill="none" stroke="black"></path>
               <path d="M 208,144 L 224,144" fill="none" stroke="black"></path>
-              <path d="M 48,176 L 128,176" fill="none" stroke="black"></path>
+              <path d="M 48,176 L 120,176" fill="none" stroke="black"></path>
               <path d="M 296,176 L 368,176" fill="none" stroke="black"></path>
               <path d="M 40,208 L 360,208" fill="none" stroke="black"></path>
               <path d="M 48,224 L 368,224" fill="none" stroke="black"></path>
-              <path d="M 48,272 L 120,272" fill="none" stroke="black"></path>
-              <path d="M 296,272 L 368,272" fill="none" stroke="black"></path>
+              <path d="M 48,272 L 144,272" fill="none" stroke="black"></path>
+              <path d="M 280,272 L 368,272" fill="none" stroke="black"></path>
               <path d="M 40,304 L 360,304" fill="none" stroke="black"></path>
               <path d="M 48,320 L 368,320" fill="none" stroke="black"></path>
               <polygon class="arrowhead" points="368,304 356,298.4 356,309.6" fill="black" transform="rotate(0,360,304)"></polygon>
@@ -3662,14 +3708,14 @@ Moderator.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
                 <text x="128" y="132">GrantChallenges</text>
                 <text x="140" y="148">GrantResponses</text>
                 <text x="36" y="164">Finalize</text>
-                <text x="212" y="180">ModeratorChallenge</text>
+                <text x="208" y="180">RedemptionChallenge</text>
                 <text x="108" y="196">Redemption</text>
                 <text x="160" y="196">+</text>
                 <text x="232" y="196">IssuanceRequest</text>
                 <text x="132" y="244">IssuanceResponse</text>
                 <text x="36" y="260">Finalize</text>
                 <text x="224" y="260">|</text>
-                <text x="208" y="276">CredentialChallenge</text>
+                <text x="212" y="276">TokenChallenge</text>
                 <text x="152" y="292">PresentationAndUpdate</text>
                 <text x="92" y="340">Update</text>
                 <text x="224" y="356">|</text>
@@ -3683,12 +3729,12 @@ Moderator.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 </div>
 <p id="appendix-A-3">The grant follows <a href="#ec-ihat" class="auto internal xref">Section 4.4</a>. The Client finalizes each <code>ResponseMessage</code>
 in the <code>GrantResponses</code> into an Endorsement. It uses one of them here: it
-obtains a <code>ModeratorChallenge</code>, computes its digest,
+obtains a <code>RedemptionChallenge</code>, computes its digest,
 and sends the EC-IHAT <code>Redemption</code> with a Privacy Pass <code>TokenRequest</code> to
 the Redeem &amp; Issue endpoint.<a href="#appendix-A-3" class="pilcrow">¶</a></p>
 <p id="appendix-A-4">The Moderator verifies the redemption and atomically records its nullifier
 before returning a <code>TokenResponse</code>. The Client finalizes it into a Credential.
-On a later request, it obtains a <code>CredentialChallenge</code> carrying the configured
+On a later request, it obtains a Challenge carrying the configured
 Privacy Pass <code>TokenChallenge</code> and sends <code>PresentationAndUpdate</code>.<a href="#appendix-A-4" class="pilcrow">¶</a></p>
 <p id="appendix-A-5">A fresh acceptance authorizes one attempt of the protected operation. The
 response carries the recorded <code>Update</code> for a fresh token, or <code>NoUpdate</code> if
@@ -3703,8 +3749,42 @@ the Moderator chose to consume the Credential.<a href="#appendix-A-5" class="pil
 <p id="appendix-B-1">TODO acknowledge.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="authors-addresses">
+<div id="changelog">
 <section id="appendix-C">
+      <h2 id="name-changelog">
+<a href="#name-changelog" class="section-name selfRef">Changelog</a>
+      </h2>
+<p id="appendix-C-1">draft-jms-mole-protocols-01<a href="#appendix-C-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-C-2.1">
+          <p id="appendix-C-2.1.1">Move cryptographic constructions to separate EC-IHAT and EC-ACT drafts.
+Specify their protocol profiles, including batched EC-IHAT grants.<a href="#appendix-C-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.2">
+          <p id="appendix-C-2.2.1">Define endorsement and credential APIs, redemption challenge binding, and
+the separation of Moderator Challenges from cryptographic Contexts.<a href="#appendix-C-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.3">
+          <p id="appendix-C-2.3.1">Carry type-specific payloads directly and make message encodings independent
+of the HTTP transport draft.<a href="#appendix-C-2.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.4">
+          <p id="appendix-C-2.4.1">Define atomic presentation processing, retained updates, and recovery by
+handle without repeating the protected operation.<a href="#appendix-C-2.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.5">
+          <p id="appendix-C-2.5.1">Add configuration schemas, key and context lifetimes, and replay state
+requirements.<a href="#appendix-C-2.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-C-2.6">
+          <p id="appendix-C-2.6.1">Remove Budget Privacy Pass and clarify the privacy and security limitations
+of the remaining protocols.<a href="#appendix-C-2.6.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-D">
       <h2 id="name-authors-addresses">
 <a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
       </h2>

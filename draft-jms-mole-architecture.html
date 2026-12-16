@@ -13,26 +13,26 @@
        MOLE targets open deployments, in which independent parties may be responsible for access control and for vouching for clients, whilst maintaining strong privacy protections for clients. These protections are designed to hold even if participants in the ecosystem collude or otherwise misbehave. 
        This document specifies the roles, the information flows between them, the privacy and security requirements, and deployment considerations. 
     " name="description">
-<meta content="xml2rfc 3.34.1" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="moderation" name="keyword">
 <meta content="endorsement" name="keyword">
 <meta content="unlinkability" name="keyword">
 <meta content="privacy" name="keyword">
 <meta content="draft-jms-mole-architecture-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.1
-    Python 3.14.8
-    ConfigArgParse 1.8.0
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.13.4
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.2
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-jms-mole-architecture.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1033,7 +1033,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1048,11 +1048,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">MOLE Architecture</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Schlesinger, et al.</td>
-<td class="center">Expires 6 May 2027</td>
+<td class="center">Expires 19 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1065,12 +1065,12 @@ svg {
 <dd class="internet-draft">draft-jms-mole-architecture-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-02" class="published">2 November 2026</time>
+<time datetime="2026-12-16" class="published">16 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-06">6 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1125,7 +1125,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 6 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1182,6 +1182,11 @@ svg {
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6">
             <p id="section-toc.1-1.6.1"><a href="#section-6" class="auto internal xref">6</a>.  <a href="#name-security-goals-and-threat-m" class="internal xref">Security Goals and Threat Model</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.1">
+                <p id="section-toc.1-1.6.2.1.1"><a href="#section-6.1" class="auto internal xref">6.1</a>.  <a href="#name-post-quantum-privacy-and-un" class="internal xref">Post-Quantum Privacy and Unforgeability Tradeoffs</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7">
             <p id="section-toc.1-1.7.1"><a href="#section-7" class="auto internal xref">7</a>.  <a href="#name-flows" class="internal xref">Flows</a></p>
@@ -1249,6 +1254,9 @@ svg {
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.5">
                 <p id="section-toc.1-1.11.2.5.1"><a href="#section-11.5" class="auto internal xref">11.5</a>.  <a href="#name-multiple-presentations-in-t" class="internal xref">Multiple Presentations in the Same Context</a></p>
 </li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.11.2.6">
+                <p id="section-toc.1-1.11.2.6.1"><a href="#section-11.6" class="auto internal xref">11.6</a>.  <a href="#name-publicly-verifiable-credent" class="internal xref">Publicly Verifiable Credentials and Non-Transferability</a></p>
+</li>
             </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.12">
@@ -1269,7 +1277,10 @@ svg {
             <p id="section-toc.1-1.14.1"><a href="#appendix-A" class="auto internal xref"></a><a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.15">
-            <p id="section-toc.1-1.15.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
+            <p id="section-toc.1-1.15.1"><a href="#appendix-B" class="auto internal xref"></a><a href="#name-changelog" class="internal xref">Changelog</a></p>
+</li>
+          <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.16">
+            <p id="section-toc.1-1.16.1"><a href="#appendix-C" class="auto internal xref"></a><a href="#name-authors-addresses" class="internal xref">Authors' Addresses</a></p>
 </li>
         </ul>
 </nav>
@@ -1664,6 +1675,32 @@ Anchor in its Anchor Set provides no Anchor-hiding.<a href="#section-5-5" class=
 - Cannot violate the endorsement criteria of a Moderator's trusted Anchors but may control other Anchors.
 - Do not have access to a CRQC.<a href="#section-6-4" class="pilcrow">¶</a></p>
 <p id="section-6-5">MOLE considers a CRQC for its privacy properties like Anchor-hiding and unlinkability, because a CRQC deployed in the future could be used to analyse protocol transcripts recorded today and so identify Clients. By contrast, MOLE's security properties hold until an attacker gains access to a CRQC; once they do, only future protocol sessions are affected.<a href="#section-6-5" class="pilcrow">¶</a></p>
+<div id="pq-tradeoffs">
+<section id="section-6.1">
+        <h3 id="name-post-quantum-privacy-and-un">
+<a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-post-quantum-privacy-and-un" class="section-name selfRef">Post-Quantum Privacy and Unforgeability Tradeoffs</a>
+        </h3>
+<p id="section-6.1-1">Concrete Endorsement and Credential protocols sit at different points in this
+CRQC threat model:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-6.1-2.1">
+            <p id="section-6.1-2.1.1">Elliptic-curve constructions can provide unconditional (information-theoretic)
+Anchor-hiding and unlinkability under idealized randomness (with concrete
+hash-derived randomness requiring analysis in the quantum random-oracle
+model), while relying on classical hardness assumptions for unforgeability.<a href="#section-6.1-2.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-6.1-2.2">
+            <p id="section-6.1-2.2.1">Post-quantum constructions based on symmetric commitments and zero-knowledge
+proofs aim to provide post-quantum unforgeability against a live CRQC, but
+rely on computational privacy at a fixed security level; Grover search halves
+effective symmetric and proof-system privacy margins (for example, halving
+128-bit Level-1 symmetric secrets to roughly 64 bits against Grover search),
+and a future break of those primitives could retroactively link recorded
+transcripts.<a href="#section-6.1-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+</section>
+</div>
 </section>
 </div>
 <div id="flows">
@@ -1904,7 +1941,21 @@ must not be linkable to past updates, or to the Redeem &amp; Issue flow that pro
       <h2 id="name-anchor-feedback">
 <a href="#section-8" class="section-number selfRef">8. </a><a href="#name-anchor-feedback" class="section-name selfRef">Anchor Feedback</a>
       </h2>
-<p id="section-8-1">TODO: Discuss use of <a href="https://datatracker.ietf.org/group/ppm/about/">DAP / PPM / Prio</a> in Endorsements which feeds into Credentials to measure per-anchor abuse rates.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-1">MOLE depends on Anchor Endorsement scarcity. However, since Moderators do not
+learn which Anchors produce Endorsements, they cannot gauge the quality of
+Anchors. A malicious or compromised Anchor could grant excessive Endorsements
+to a single Client, effectively bypassing the protections that MOLE aims
+to provide. Moderation quality therefore depends on Anchor quality.<a href="#section-8-1" class="pilcrow">¶</a></p>
+<p id="section-8-2">While Moderators can change Anchor sets and measure observed behavior, e.g.,
+by removing a single Anchor and seeing if "abuse" reduces, this practice
+is undesirable, and dependent on Client implementation and deployments. Stable and consistent Anchor sets, which are part of a Moderator
+configuration, are needed for Client privacy. Moreover, this behavior is
+effectively a way for Moderators to infer information about Clients (which
+Anchor did they use) through implicit signals.<a href="#section-8-2" class="pilcrow">¶</a></p>
+<p id="section-8-3">Moderators require an explicit mechanism for learning information about Anchor
+Endorsements in MOLE. The exact information to be learned, as well as the mechanism
+to produce this information, is not defined yet.<a href="#section-8-3" class="pilcrow">¶</a></p>
+<p id="section-8-4">[[OPEN ISSUE: Design use of <a href="https://datatracker.ietf.org/group/ppm/about/">DAP / PPM / Prio</a> in Endorsements which feeds into Credentials to measure per-anchor abuse rates.]]<a href="#section-8-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="deployment-considerations">
@@ -1939,7 +1990,7 @@ must not be linkable to past updates, or to the Redeem &amp; Issue flow that pro
         </h3>
 <p id="section-9.3-1"><span><a href="https://rfc-editor.org/rfc/rfc9576#section-5.2" class="relref">Section 5.2</a> of [<a href="#RFC9576" class="cite xref">RFC9576</a>]</span> identifies Centralization as a major risk from Privacy Pass, in large part due to the motivation for sharing Issuers as described in the previous section. MOLE aims to avoid the same centralization risk through a number of mechanisms.<a href="#section-9.3-1" class="pilcrow">¶</a></p>
 <p id="section-9.3-2">The Anchor / Endorsement mechanism means that parties that have user relationships and parties that provide access control can be distinct parties without compromising on user privacy. Without this mechanism, only parties which access to a scarce resource could also be effective Moderators, which would encourage centralization.<a href="#section-9.3-2" class="pilcrow">¶</a></p>
-<p id="section-9.3-3">MOLE allows each Moderator to make an independent decision about which anchors to trust rather than requiring shared Issuers to be established and coordinated. The dynamic rate limiting supported by MOLE enables lower-accuracy Anchors to be used than could otherwise be supported. The Feedback Mechanism also encourages experimentation with new Anchors by providing Moderators with insights into Anchor quality.<a href="#section-9.3-3" class="pilcrow">¶</a></p>
+<p id="section-9.3-3">MOLE allows each Moderator to make an independent decision about which anchors to trust rather than requiring shared Issuers to be established and coordinated. The dynamic rate limiting supported by MOLE enables lower-accuracy Anchors to be used than could otherwise be supported. A feedback mechanism also encourages experimentation with new Anchors by providing Moderators with insights into Anchor quality.<a href="#section-9.3-3" class="pilcrow">¶</a></p>
 <p id="section-9.3-4">However, there are residual risks. Moderators inherently benefit from scale which provides more insight into Client behavior and means that decisions to promote or restrict access are consequently more impactful. Sharing a rate limit across more sites means the amount of volumetric abuse that a attacker can inflict becomes smaller.<a href="#section-9.3-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1980,7 +2031,7 @@ will need to maintain state in order to record when a user has been granted an
 Endorsement (see <a href="#anchor-policy" class="auto internal xref">Section 9.1</a>). Losing this state means over-granting,
 but not a privacy loss.<a href="#section-10.2-2" class="pilcrow">¶</a></p>
 <p id="section-10.2-3"><strong>Moderators</strong> require state in order to prevent the double-spend of
-Endorsements and Credentials. State should be bounded to uphold <a href="#privacy-properties" class="auto internal xref">Section 5</a>.<a href="#section-10.2-3" class="pilcrow">¶</a></p>
+Endorsements and Credentials and support presentation recovery. State should be bounded to uphold <a href="#privacy-properties" class="auto internal xref">Section 5</a>.<a href="#section-10.2-3" class="pilcrow">¶</a></p>
 <p id="section-10.2-4"><strong>Clients</strong> store their tokens and <span class="bcp14">MUST</span> burn them once redeemed or presented (see
 <a href="#concurrent-contexts" class="auto internal xref">Section 11.4</a>). Ensuring that they do no replay state is their responsibility,
 as it puts them in control of the <a href="#privacy-properties" class="auto internal xref">Section 5</a>. If a Client is unsure
@@ -2057,6 +2108,25 @@ Clients and resistant to split views. A deployment can use a
 <p id="section-11.5-3">Consequently, the Clients should limit the number of presentations they'll make in any given context. A context is determined by the boundary of information flow. For example, in a web context, a context is governed not only by the top level origin but also carries on through navigations to different sites as bounce tracking or use of tracking URLs can enable information to cross to new pages.<a href="#section-11.5-3" class="pilcrow">¶</a></p>
 </section>
 </div>
+<div id="public-verifiability">
+<section id="section-11.6">
+        <h3 id="name-publicly-verifiable-credent">
+<a href="#section-11.6" class="section-number selfRef">11.6. </a><a href="#name-publicly-verifiable-credent" class="section-name selfRef">Publicly Verifiable Credentials and Non-Transferability</a>
+        </h3>
+<p id="section-11.6-1">Credential protocols differ in whether verification requires the Moderator's
+secret key. In both keyed-verification and publicly verifiable Credential
+schemes, a Moderator holding the issuing secret key can simulate valid
+presentation transcripts itself. The difference lies in third-party
+verifiability: keyed-verification presentations cannot be verified without the
+Moderator's secret key and are therefore non-transferable to third parties,
+whereas publicly verifiable presentations allow any party holding the
+Moderator's public key to verify that either the Moderator or a holder of a
+valid Credential under that key produced the presentation. While public
+verifiability simplifies distributed verification without sharing secret key
+material, deployments that rely on keyed-verification non-transferability
+should account for this property when selecting a Credential protocol.<a href="#section-11.6-1" class="pilcrow">¶</a></p>
+</section>
+</div>
 </section>
 </div>
 <div id="iana-considerations">
@@ -2105,7 +2175,7 @@ Clients and resistant to split views. A deployment can use a
 <dd class="break"></dd>
 <dt id="KEYTRANS">[KEYTRANS]</dt>
         <dd>
-<span class="refAuthor">McMillion, B.</span>, <span class="refTitle">"Key Transparency Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-keytrans-architecture-11</span>, <time datetime="2026-11-01" class="refDate">1 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-11">https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-11</a>&gt;</span>. </dd>
+<span class="refAuthor">McMillion, B.</span>, <span class="refTitle">"Key Transparency Architecture"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-keytrans-architecture-13</span>, <time datetime="2026-12-03" class="refDate">3 December 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-13">https://datatracker.ietf.org/doc/html/draft-ietf-keytrans-architecture-13</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="OBLIVIOUS-HTTP">[OBLIVIOUS-HTTP]</dt>
         <dd>
@@ -2140,8 +2210,27 @@ Clients and resistant to split views. A deployment can use a
 <p id="appendix-A-1">TODO acknowledge.<a href="#appendix-A-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="authors-addresses">
+<div id="changelog">
 <section id="appendix-B">
+      <h2 id="name-changelog">
+<a href="#name-changelog" class="section-name selfRef">Changelog</a>
+      </h2>
+<p id="appendix-B-1">draft-jms-mole-architecture-01<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="appendix-B-2.1">
+          <p id="appendix-B-2.1.1">Include presentation recovery in Moderator state requirements.<a href="#appendix-B-2.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.2">
+          <p id="appendix-B-2.2.1">Show the Update in the overview diagram and clarify the flow diagrams.<a href="#appendix-B-2.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="appendix-B-2.3">
+          <p id="appendix-B-2.3.1">Rename MoLE to MOLE.<a href="#appendix-B-2.3.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+</div>
+<div id="authors-addresses">
+<section id="appendix-C">
       <h2 id="name-authors-addresses">
 <a href="#name-authors-addresses" class="section-name selfRef">Authors' Addresses</a>
       </h2>

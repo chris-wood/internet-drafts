@@ -5,10 +5,10 @@
 Network Working Group                                     S. Schlesinger
 Internet-Draft                                                Google LLC
 Intended status: Informational                                D. Jackson
-Expires: 6 May 2027                                              Mozilla
+Expires: 19 June 2027                                            Mozilla
                                                               T. Meunier
                                                               Cloudflare
-                                                         2 November 2026
+                                                        16 December 2026
 
 
        Moderation of unLinkable Endorsements (MOLE) Architecture
@@ -61,7 +61,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 May 2027.
+   This Internet-Draft will expire on 19 June 2027.
 
 Copyright Notice
 
@@ -88,6 +88,7 @@ Table of Contents
    4.  Overview
    5.  Privacy Goals and Threat Model
    6.  Security Goals and Threat Model
+     6.1.  Post-Quantum Privacy and Unforgeability Tradeoffs
    7.  Flows
      7.1.  Endorsement
      7.2.  Redeem & Issue
@@ -108,11 +109,13 @@ Table of Contents
      11.3.  Side Channels
      11.4.  Multiple Presentations in Concurrent Contexts
      11.5.  Multiple Presentations in the Same Context
+     11.6.  Publicly Verifiable Credentials and Non-Transferability
    12. IANA Considerations
    13. References
      13.1.  Normative References
      13.2.  Informative References
    Acknowledgments
+   Changelog
    Authors' Addresses
 
 1.  Introduction
@@ -479,6 +482,26 @@ Table of Contents
    attacker gains access to a CRQC; once they do, only future protocol
    sessions are affected.
 
+6.1.  Post-Quantum Privacy and Unforgeability Tradeoffs
+
+   Concrete Endorsement and Credential protocols sit at different points
+   in this CRQC threat model:
+
+   *  Elliptic-curve constructions can provide unconditional
+      (information-theoretic) Anchor-hiding and unlinkability under
+      idealized randomness (with concrete hash-derived randomness
+      requiring analysis in the quantum random-oracle model), while
+      relying on classical hardness assumptions for unforgeability.
+
+   *  Post-quantum constructions based on symmetric commitments and
+      zero-knowledge proofs aim to provide post-quantum unforgeability
+      against a live CRQC, but rely on computational privacy at a fixed
+      security level; Grover search halves effective symmetric and
+      proof-system privacy margins (for example, halving 128-bit Level-1
+      symmetric secrets to roughly 64 bits against Grover search), and a
+      future break of those primitives could retroactively link recorded
+      transcripts.
+
 7.  Flows
 
 7.1.  Endorsement
@@ -660,9 +683,30 @@ Table of Contents
 
 8.  Anchor Feedback
 
-   TODO: Discuss use of DAP / PPM / Prio
+   MOLE depends on Anchor Endorsement scarcity.  However, since
+   Moderators do not learn which Anchors produce Endorsements, they
+   cannot gauge the quality of Anchors.  A malicious or compromised
+   Anchor could grant excessive Endorsements to a single Client,
+   effectively bypassing the protections that MOLE aims to provide.
+   Moderation quality therefore depends on Anchor quality.
+
+   While Moderators can change Anchor sets and measure observed
+   behavior, e.g., by removing a single Anchor and seeing if "abuse"
+   reduces, this practice is undesirable, and dependent on Client
+   implementation and deployments.  Stable and consistent Anchor sets,
+   which are part of a Moderator configuration, are needed for Client
+   privacy.  Moreover, this behavior is effectively a way for Moderators
+   to infer information about Clients (which Anchor did they use)
+   through implicit signals.
+
+   Moderators require an explicit mechanism for learning information
+   about Anchor Endorsements in MOLE.  The exact information to be
+   learned, as well as the mechanism to produce this information, is not
+   defined yet.
+
+   [[OPEN ISSUE: Design use of DAP / PPM / Prio
    (https://datatracker.ietf.org/group/ppm/about/) in Endorsements which
-   feeds into Credentials to measure per-anchor abuse rates.
+   feeds into Credentials to measure per-anchor abuse rates.]]
 
 9.  Deployment Considerations
 
@@ -731,7 +775,7 @@ Table of Contents
    which anchors to trust rather than requiring shared Issuers to be
    established and coordinated.  The dynamic rate limiting supported by
    MOLE enables lower-accuracy Anchors to be used than could otherwise
-   be supported.  The Feedback Mechanism also encourages experimentation
+   be supported.  A feedback mechanism also encourages experimentation
    with new Anchors by providing Moderators with insights into Anchor
    quality.
 
@@ -786,8 +830,8 @@ Table of Contents
    means over-granting, but not a privacy loss.
 
    *Moderators* require state in order to prevent the double-spend of
-   Endorsements and Credentials.  State should be bounded to uphold
-   Section 5.
+   Endorsements and Credentials and support presentation recovery.
+   State should be bounded to uphold Section 5.
 
    *Clients* store their tokens and MUST burn them once redeemed or
    presented (see Section 11.4).  Ensuring that they do no replay state
@@ -931,6 +975,23 @@ Table of Contents
    on through navigations to different sites as bounce tracking or use
    of tracking URLs can enable information to cross to new pages.
 
+11.6.  Publicly Verifiable Credentials and Non-Transferability
+
+   Credential protocols differ in whether verification requires the
+   Moderator's secret key.  In both keyed-verification and publicly
+   verifiable Credential schemes, a Moderator holding the issuing secret
+   key can simulate valid presentation transcripts itself.  The
+   difference lies in third-party verifiability: keyed-verification
+   presentations cannot be verified without the Moderator's secret key
+   and are therefore non-transferable to third parties, whereas publicly
+   verifiable presentations allow any party holding the Moderator's
+   public key to verify that either the Moderator or a holder of a valid
+   Credential under that key produced the presentation.  While public
+   verifiability simplifies distributed verification without sharing
+   secret key material, deployments that rely on keyed-verification non-
+   transferability should account for this property when selecting a
+   Credential protocol.
+
 12.  IANA Considerations
 
    This document has no IANA actions.
@@ -965,9 +1026,9 @@ Table of Contents
 
    [KEYTRANS] McMillion, B., "Key Transparency Architecture", Work in
               Progress, Internet-Draft, draft-ietf-keytrans-
-              architecture-11, 1 November 2026,
+              architecture-13, 3 December 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-
-              keytrans-architecture-11>.
+              keytrans-architecture-13>.
 
    [OBLIVIOUS-HTTP]
               Thomson, M. and C. A. Wood, "Oblivious HTTP", RFC 9458,
@@ -998,6 +1059,17 @@ Table of Contents
 Acknowledgments
 
    TODO acknowledge.
+
+Changelog
+
+   draft-jms-mole-architecture-01
+
+   *  Include presentation recovery in Moderator state requirements.
+
+   *  Show the Update in the overview diagram and clarify the flow
+      diagrams.
+
+   *  Rename MoLE to MOLE.
 
 Authors' Addresses
 
