@@ -2314,11 +2314,12 @@ Content-Type: application/mole-finalize+json
 </div>
 <p id="section-8.2-4">The moderator will know if the Credential has been updated with a determined
 refund. If the Credential update is still outstanding, the moderator replies
-with an update that carries the <code>default_refund</code> from the spend challenge,
-unless it learns the Relying Party's refund decision for this receipt by
-coordinating with the origin. Otherwise a Client could finalize before the
-Relying Party decides and get a refund that the Relying Party never granted.
-See <a href="#default-refund" class="auto internal xref">Section 8.4</a> and <a href="#receipts" class="auto internal xref">Section 7.1</a> for more details.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
+with an update that carries the <code>default_refund</code> it stored for this receipt when
+it checked the presentation, unless it learns the Relying Party's refund
+decision for this receipt by coordinating with the origin. Otherwise a Client
+could finalize before the Relying Party decides and get a refund that the
+Relying Party never granted. See <a href="#default-refund" class="auto internal xref">Section 8.4</a> and <a href="#receipts" class="auto internal xref">Section 7.1</a> for more
+details.<a href="#section-8.2-4" class="pilcrow">¶</a></p>
 <p id="section-8.2-5">Once the refund amount is known, and if the <code>receipt</code> is valid, the moderator
 responds with an update:<a href="#section-8.2-5" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-8.2-6">
@@ -2355,8 +2356,12 @@ same receipt, or choose the larger of two refund contexts.<a href="#section-8.3-
 <p id="section-8.4-1">When the Relying Party does not send an update for a receipt, because the Client
 finalized first or the Moderator returned an immediate update, the Moderator
 uses the <code>default_refund</code> from the spend challenge. The Moderator takes this
-value from the presentation request and <span class="bcp14">MUST</span> check that the spend context
-covers it, as for the other spend parameters. A Client can always get the
+value from the presentation request and <span class="bcp14">MUST</span> check that the spend context covers
+it, as for the other spend parameters. It <span class="bcp14">MUST</span> then store that checked value
+with the receipt it issues, and use the stored value for any later update of
+that receipt. A finalize request carries only the receipt, so the Moderator <span class="bcp14">MUST NOT</span> take a default refund from it or from anything else the Client sends after
+the presentation. Otherwise a Client could present with the Relying Party's
+default and then ask for a larger one at finalize. A Client can always get the
 default refund by finalizing early, so the Relying Party <span class="bcp14">SHOULD</span> set it to the
 least it is willing to refund for this spend, which is 0 if it may want to
 refund nothing.<a href="#section-8.4-1" class="pilcrow">¶</a></p>
