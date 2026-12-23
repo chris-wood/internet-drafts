@@ -492,7 +492,9 @@ challenge, such as a random nonce. Without the fresh value, every challenge
 with the same parameters has the same spend context, and one receipt can be
 used to establish any number of Relying Party sessions. Without the origin,
 Relying Parties that share a key with the Moderator accept each other's
-receipts. This specification imposes no other constraints on its construction.
+receipts. The spend context MUST also meet the separation requirement in
+{{value-separation}}. This specification imposes no other constraints on its
+construction.
 
 In the case where the Moderator and Relying Party are co-located, i.e., operated
 on the same host or same platform, one way to construct it is by producing a
@@ -500,14 +502,16 @@ MAC that covers the spend parameters. For example:
 
 ~~~
 nonce = random(32)
-input = I2OSP(spend, 4) || I2OSP(max_top_up, 4) ||
-        len(moderator_url) || moderator_url ||
-        len(origin) || origin || nonce
+input = "MOLE-Spend-Context-v1" || 0x00 ||
+        I2OSP(spend, 4) || I2OSP(max_top_up, 4) ||
+        I2OSP(len(moderator_url), 2) || moderator_url ||
+        I2OSP(len(origin), 2) || origin || nonce
 spend_context = nonce || HMAC(k, input)
 ~~~
 
 Here `origin` is the ASCII serialization of the Relying Party's origin
-({{ORIGIN}}). The Moderator, having the same shared key, can verify this spend
+({{ORIGIN}}). The label at the start of the input keeps this MAC apart from the
+receipt and refund context MACs under the same key ({{value-separation}}). The Moderator, having the same shared key, can verify this spend
 context as needed before processing more information, using the `origin` from
 the presentation request. The Relying Party keeps each nonce it issues until
 the challenge is answered or expires.
@@ -519,7 +523,7 @@ out-of-band mechanism to verify the spend parameters. For instance, the Relying
 Party could request spend parameters from the Moderator, and the Moderator could
 return a UUID for the parameters. The spend context could then be the UUID, which
 the Moderator uses to locate and identify the previously committed spend parameters
-for verification.
+for verification. These alternatives MUST also meet {{value-separation}}.
 
 # Issuance
 
@@ -834,7 +838,8 @@ is not specified.
 
 The receipt MUST authenticate the spend challenge and presentation, including
 the spend context and presentation nullifier, and MUST let the Relying Party
-identify the spend challenge it answers
+identify the spend challenge it answers. It MUST also meet the separation
+requirement in {{value-separation}}.
 
 [[TODO: extract nullifier from the presentation]]
 
@@ -843,8 +848,9 @@ on the same host or same platform, one way to construct it is by producing a
 MAC that covers the spend parameters. For example:
 
 ~~~
-input = len(spend_context) || spend_context || len(nullifier) || nullifier
-receipt = input || HMAC(k, input)
+fields = I2OSP(len(spend_context), 2) || spend_context ||
+         I2OSP(len(nullifier), 2) || nullifier
+receipt = fields || HMAC(k, "MOLE-Receipt-v1" || 0x00 || fields)
 ~~~
 
 The Relying Party finds the corresponding spend challenge from the nonce in `spend_context`.
@@ -977,21 +983,70 @@ deployment-specific value that is used by the Moderator and Relying Party
 to agree on the refund for the Credential update. Its exact construction
 is not specified.
 
-The only requirement for the refund context is that it authenticates the
-refund details (the refund amount) and the receipt, binding the two together.
+The refund context MUST authenticate the refund details (the refund amount)
+and the receipt, binding the two together, and MUST meet the separation
+requirement in {{value-separation}}.
 
 In the case where the Moderator and Relying Party are co-located, i.e., operated
 on the same host or same platform, one way to construct it is by producing a
 MAC that covers the refund details. For example:
 
 ~~~
-input = I2OSP(refund_amount, 4) || len(receipt) || receipt
+input = "MOLE-Refund-Context-v1" || 0x00 ||
+        I2OSP(refund_amount, 4) || I2OSP(len(receipt), 2) || receipt
 refund_context = HMAC(k, input)
 ~~~
 
 The Moderator, having the same shared key, can verify this refund context as
 needed before processing more information. Alternatives such as digital
 signatures or an out-of-band mechanism are also possible.
+
+# Separating Spend Contexts, Receipts, and Refund Contexts {#value-separation}
+
+The spend context, receipt, and refund context are each produced by one party
+and checked by another, with a mechanism that this document leaves to the
+deployment. Whatever the mechanism, they MUST NOT be substitutable for one
+another:
+
+* A value produced as one of the three MUST NOT be accepted as either of the
+  other two.
+* A value produced for one Relying Party MUST NOT be accepted for another
+  Relying Party, and a value produced by or for one Moderator MUST NOT be
+  accepted by another Moderator, even when they share key material.
+* A value MUST NOT be accepted for contents other than those it was produced
+  for.
+
+Without this, a Client that is given one kind of value could present it as
+another. For example, if a Relying Party and Moderator use one MAC key for all
+three values and the MAC inputs are plain concatenations, some byte strings are
+valid inputs to more than one of the MACs, so one MAC can verify as another.
+
+How a deployment meets this requirement depends on its mechanism:
+
+* Shared MAC key: start each MAC input with a label that differs between the
+  three values, followed by a zero octet, and use fixed-width lengths, as in
+  the examples in this document. Alternatively, use a separate key for each of
+  the three values, for example derived from one key with a labeled key
+  derivation function. Separate keys also keep the three values apart from any
+  other use of the key that this document does not describe.
+* Digital signatures: sign such a label with the contents, or use a separate
+  signing key for each of the three values. The signature scheme SHOULD be
+  strongly unforgeable, so that given contents have only one valid value.
+* Out-of-band lookup: keep separate records for each of the three values and
+  for each Relying Party, and look each value up only among the records of the
+  kind and Relying Party being checked.
+
+In the examples, `I2OSP(len(x), 2)` is the length of `x` in octets as a 2-octet
+integer. A value longer than 65535 octets cannot be encoded this way and MUST be
+rejected.
+
+The choice of mechanism also affects what the Moderator learns. With an
+out-of-band lookup for the spend context, the Moderator learns of each spend
+challenge when it is made, including challenges the Client never answers. With
+a MAC or a signature, the Moderator sees a spend context only when a Client
+presents it. Publicly verifiable signatures also let any party that obtains a
+receipt or refund context check it, whereas a MAC can only be checked by the
+holders of the key.
 
 # Holdbacks
 
