@@ -2419,85 +2419,137 @@ sends it, and the Relying Party takes both proofs to come from the same party.
 For example, a platform might sign its requests with HTTP Message Signatures
 <span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, and a Relying Party might count spends against that platform.
 Unless the two are bound, another party can deliver the platform's Receipt
-under its own signature. If a request carries no such proof, or a MOLE proof is
-itself what authenticates the request, there is only one proof, and this section
-does not apply.<a href="#section-7.3-2" class="pilcrow">¶</a></p>
+under its own signature. If the Relying Party relies on no such proof, or a MOLE
+proof is itself what authenticates the request, there is only one proof, and
+this section does not apply.<a href="#section-7.3-2" class="pilcrow">¶</a></p>
 <p id="section-7.3-3">A sender identifier is a value that the Relying Party derives from the
 authentication of a request, such as the thumbprint of the key that signed it or
 a hash of the client's certificate or of its session cookie. A Relying Party
-that attributes a spend to the sender of a request:<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+that also accepts requests without such authentication gives all of them one
+reserved sender identifier, which differs from every other one. The rules below
+then apply to them as well.<a href="#section-7.3-3" class="pilcrow">¶</a></p>
+<p id="section-7.3-4">A Relying Party that attributes a spend to the sender of a request:<a href="#section-7.3-4" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-7.3-4.1">
-            <p id="section-7.3-4.1.1"><span class="bcp14">MUST</span> accept the Receipt only on a request with the same sender identifier as
-the request that it answered with the spend challenge. In particular, if that
-request had a sender identifier, it <span class="bcp14">MUST</span> reject a Receipt on a request
-without one. If the identifier comes from a cookie that the Relying Party sets
-in the response that carries the spend challenge, that is the identifier to
-use.<a href="#section-7.3-4.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-7.3-5.1">
+            <p id="section-7.3-5.1.1"><span class="bcp14">MUST</span> accept the Receipt only on a request with the same sender identifier as
+the request that it answered with the spend challenge. In particular, if one
+of the two requests was authenticated and the other was not, it <span class="bcp14">MUST</span> reject the
+Receipt. If the identifier comes from a cookie that the Relying Party sets in
+the response that carries the spend challenge, that is the identifier to use.<a href="#section-7.3-5.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.3-4.2">
-            <p id="section-7.3-4.2.1"><span class="bcp14">MUST</span> derive the identifier from authentication that it has verified, not from
-the Receipt or from an unverified field of the request.<a href="#section-7.3-4.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.3-5.2">
+            <p id="section-7.3-5.2.1"><span class="bcp14">MUST</span> derive the identifier from authentication that it has verified, not from
+the Receipt or from an unverified field of the request.<a href="#section-7.3-5.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.3-4.3">
-            <p id="section-7.3-4.3.1"><span class="bcp14">MUST</span> use identifiers that differ between senders, and between the ways in
+          <li class="normal" id="section-7.3-5.3">
+            <p id="section-7.3-5.3.1"><span class="bcp14">MUST</span> use identifiers that differ between senders, and between the ways in
 which it authenticates them. A key identifier that the signer can choose
-freely does not suffice.<a href="#section-7.3-4.3.1" class="pilcrow">¶</a></p>
+freely does not suffice.<a href="#section-7.3-5.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-7.3-5">The simplest way to do this is to store the sender identifier with the nonce of
-the spend challenge (<a href="#spend-context" class="auto internal xref">Section 5.1</a>). The spend context then holds nothing
-about the sender. A Relying Party that does not want to store it can instead put
-a commitment to it in the spend context, and compute it again from the request
-that delivers the Receipt. For example, extending the MAC in <a href="#spend-context" class="auto internal xref">Section 5.1</a>:<a href="#section-7.3-5" class="pilcrow">¶</a></p>
-<div class="alignLeft art-text artwork" id="section-7.3-6">
+<p id="section-7.3-6">The simplest way to do this, and the one that relies on the least, is to store
+the sender identifier with the nonce of the spend challenge (<a href="#spend-context" class="auto internal xref">Section 5.1</a>).
+The spend context then holds nothing about the sender, and nothing that the
+Moderator does can change which sender the Relying Party expects.<a href="#section-7.3-6" class="pilcrow">¶</a></p>
+<p id="section-7.3-7">A Relying Party that does not want to store the identifier can instead put a
+commitment to it in the spend context, and compute it again from the request
+that delivers the Receipt. For example, extending the MAC in <a href="#spend-context" class="auto internal xref">Section 5.1</a>:<a href="#section-7.3-7" class="pilcrow">¶</a></p>
+<div class="alignLeft art-text artwork" id="section-7.3-8">
 <pre>
-salt = HMAC(k_rp, "MOLE-Sender-Salt-v1" || 0x00 || nonce)
+sender_id = method || 0x00 || value
+salt = HMAC-SHA-256(k_rp, "MOLE-Sender-Salt-v1" || 0x00 || nonce)
 commitment = SHA-256("MOLE-Sender-Commitment-v1" || 0x00 || salt ||
                      I2OSP(len(sender_id), 2) || sender_id)
 spend_context = nonce || commitment || HMAC(k, input || commitment)
-</pre><a href="#section-7.3-6" class="pilcrow">¶</a>
+</pre><a href="#section-7.3-8" class="pilcrow">¶</a>
 </div>
-<p id="section-7.3-7">Here <code>sender_id</code> is the sender identifier, starting with a label for the way in
-which it was derived, and <code>k_rp</code> is a key that only the Relying Party knows. It
-<span class="bcp14">MUST NOT</span> be the key <code>k</code> that the Relying Party shares with the Moderator.<a href="#section-7.3-7" class="pilcrow">¶</a></p>
-<p id="section-7.3-8">The spend context <span class="bcp14">MUST NOT</span> reveal the sender to the Moderator. It <span class="bcp14">MUST NOT</span>
-contain a sender identifier, or a value from which the Moderator can test a
-guess of one, such as a hash without a secret salt. It <span class="bcp14">MUST NOT</span> contain a value
-that repeats across the spend challenges of one sender.<a href="#section-7.3-8" class="pilcrow">¶</a></p>
-<p id="section-7.3-9">A Client that authenticates a request, and receives a spend challenge in
+<p id="section-7.3-9">Here:<a href="#section-7.3-9" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-7.3-10.1">
+            <p id="section-7.3-10.1.1"><code>method</code> is a label for the way in which the Relying Party authenticated the
+request. It consists of ASCII characters and contains no zero octet. <code>value</code>
+is the identifier that this way of authenticating yields. For a request
+without authentication, <code>method</code> is "none" and <code>value</code> is empty. The label
+"none" <span class="bcp14">MUST NOT</span> be used for anything else. A <code>sender_id</code> longer than 65535
+octets cannot be encoded this way and <span class="bcp14">MUST</span> be rejected.<a href="#section-7.3-10.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.3-10.2">
+            <p id="section-7.3-10.2.1"><code>nonce</code>, <code>salt</code>, and <code>commitment</code> are 32 octets each. <code>input</code> is the MAC input
+in <a href="#spend-context" class="auto internal xref">Section 5.1</a>, which ends with <code>nonce</code>.<a href="#section-7.3-10.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.3-10.3">
+            <p id="section-7.3-10.3.1"><code>k_rp</code> is a random key of at least 32 octets that only the Relying Party
+knows. It <span class="bcp14">MUST NOT</span> be the key <code>k</code> that the Relying Party shares with the
+Moderator.<a href="#section-7.3-10.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-7.3-11">A Relying Party that uses a commitment <span class="bcp14">MUST</span> follow these rules, whether or not
+it uses this example:<a href="#section-7.3-11" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-7.3-12.1">
+            <p id="section-7.3-12.1.1">The nonce, the salt, and the commitment <span class="bcp14">MUST</span> each have a fixed length, or be
+preceded by their length wherever they are encoded. Nothing else marks where
+one ends and the next field starts. If the length of the salt could vary, the
+same hash input could stand for two different senders. If the length of the
+nonce could vary, the same MAC input could stand for two different pairs of
+nonce and commitment.<a href="#section-7.3-12.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.3-12.2">
+            <p id="section-7.3-12.2.1">Every spend context that the Relying Party issues <span class="bcp14">MUST</span> contain a commitment,
+including one that answers a request without authentication. If those had no
+commitment, each spend context would tell the Moderator whether the request
+was authenticated.<a href="#section-7.3-12.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-7.3-12.3">
+            <p id="section-7.3-12.3.1">When a request delivers a Receipt, the Relying Party <span class="bcp14">MUST</span> compute the
+commitment for the sender of that request, and <span class="bcp14">MUST</span> reject the Receipt if the
+spend context contains a different commitment or none. If it accepted a spend
+context without one, a Moderator that has the key <code>k</code> could replace the spend
+context of an authenticated sender with one that anybody can use. It cannot do
+so if a commitment is required, because it cannot compute the commitment for
+another sender without the salt.<a href="#section-7.3-12.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-7.3-13">The spend context <span class="bcp14">MUST NOT</span> reveal to the Moderator who the sender is, or whether
+the request was authenticated. It <span class="bcp14">MUST NOT</span> contain a sender identifier, or a
+value from which the Moderator can test a guess of one, such as a hash without a
+secret salt. It <span class="bcp14">MUST NOT</span> contain a value that repeats across the spend
+challenges of one sender. Its length and structure <span class="bcp14">MUST NOT</span> depend on the
+sender, so a Relying Party <span class="bcp14">MUST NOT</span> store the identifier for some requests and
+use a commitment for others.<a href="#section-7.3-13" class="pilcrow">¶</a></p>
+<p id="section-7.3-14">A Client that authenticates a request, and receives a spend challenge in
 response, <span class="bcp14">MUST</span> authenticate the request that delivers the Receipt in the same
 way and with the same key, certificate, or token. If that authentication covers
 only selected parts of a request, it <span class="bcp14">MUST</span> cover the content if it can. With HTTP
 Message Signatures, this means that the Client sends and signs <code>Content-Digest</code>
-          <span>[<a href="#RFC9530" class="cite xref">RFC9530</a>]</span>.<a href="#section-7.3-9" class="pilcrow">¶</a></p>
-<p id="section-7.3-10">What this achieves depends on how the sender is authenticated:<a href="#section-7.3-10" class="pilcrow">¶</a></p>
+          <span>[<a href="#RFC9530" class="cite xref">RFC9530</a>]</span>.<a href="#section-7.3-14" class="pilcrow">¶</a></p>
+<p id="section-7.3-15">What this achieves depends on how the sender is authenticated:<a href="#section-7.3-15" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-7.3-11.1">
-            <p id="section-7.3-11.1.1">A signature that covers the content, or a TLS connection with a client
-certificate: no other party can deliver a Receipt in the sender's name.<a href="#section-7.3-11.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-7.3-16.1">
+            <p id="section-7.3-16.1.1">A signature that covers the content, or a TLS connection with a client
+certificate: no other party can deliver a Receipt in the sender's name.<a href="#section-7.3-16.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.3-11.2">
-            <p id="section-7.3-11.2.1">A value exported from the TLS connection: the same, but the Client has to
-deliver the Receipt on the connection on which it received the spend challenge.<a href="#section-7.3-11.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.3-16.2">
+            <p id="section-7.3-16.2.1">A value exported from the TLS connection: the same, but the Client has to
+deliver the Receipt on the connection on which it received the spend challenge.<a href="#section-7.3-16.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.3-11.3">
-            <p id="section-7.3-11.3.1">A proof of possession that does not cover the content, such as DPoP
+          <li class="normal" id="section-7.3-16.3">
+            <p id="section-7.3-16.3.1">A proof of possession that does not cover the content, such as DPoP
 <span>[<a href="#RFC9449" class="cite xref">RFC9449</a>]</span>: a party that sees such a proof can use it to deliver a different
-Receipt. The Relying Party <span class="bcp14">SHOULD</span> reject a proof that it has seen before.<a href="#section-7.3-11.3.1" class="pilcrow">¶</a></p>
+Receipt. The Relying Party <span class="bcp14">SHOULD</span> reject a proof that it has seen before.<a href="#section-7.3-16.3.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-7.3-11.4">
-            <p id="section-7.3-11.4.1">A cookie or a bearer token: any party that learns it can deliver a Receipt in
-the sender's name.<a href="#section-7.3-11.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-7.3-16.4">
+            <p id="section-7.3-16.4.1">A cookie or a bearer token: any party that learns it can deliver a Receipt in
+the sender's name.<a href="#section-7.3-16.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-7.3-12">A binding does not show who paid. The sender of a request can pass a spend
+<p id="section-7.3-17">A binding does not show who paid. The sender of a request can pass a spend
 challenge to any Client that has a suitable Credential and deliver the Receipt
 itself. The binding makes the sender answerable for the spend; it does not show
-that the Credential belongs to the sender or to one of its users.<a href="#section-7.3-12" class="pilcrow">¶</a></p>
-<p id="section-7.3-13">[[OPEN ISSUE: Clients cannot tell whether a Relying Party binds a spend, or to
+that the Credential belongs to the sender or to one of its users.<a href="#section-7.3-17" class="pilcrow">¶</a></p>
+<p id="section-7.3-18">[[OPEN ISSUE: Clients cannot tell whether a Relying Party binds a spend, or to
 which of several ways of authenticating a request. Is a parameter in
-<code>Mole-Spend-Challenge</code> needed?]]<a href="#section-7.3-13" class="pilcrow">¶</a></p>
+<code>Mole-Spend-Challenge</code> needed?]]<a href="#section-7.3-18" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2780,9 +2832,9 @@ Moderator's origin.<a href="#section-11-1.3.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-11-1.4">
           <p id="section-11-1.4.1">Sender identity: A Relying Party that binds a spend to the sender of a request
-could reveal that sender to the Moderator through the spend context.
-<a href="#sender-binding" class="auto internal xref">Section 7.3</a> forbids this. A Client cannot detect it, because the spend
-context is opaque to the Client.<a href="#section-11-1.4.1" class="pilcrow">¶</a></p>
+could reveal that sender to the Moderator through the spend context, or reveal
+whether the request was authenticated. <a href="#sender-binding" class="auto internal xref">Section 7.3</a> forbids both. A
+Client cannot detect it, because the spend context is opaque to the Client.<a href="#section-11-1.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-11-1.5">
           <p id="section-11-1.5.1">Connection and transport isolation (cross-site connection pooling): Clients
