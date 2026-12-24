@@ -141,6 +141,7 @@ moderator-configuration = {
   "finalize_url": tstr,
   "credential_keys": [+ credential-key],
   "endorsements": [+ endorsement-policy],
+  ? "presentation_binding": bool,  ; true if supported
   * tstr => any
 }
 
@@ -176,6 +177,9 @@ Moderator configuration SHOULD be retrieved by the client at any point before th
 
 * `issue_url`, `present_url`, and `finalize_url`: MUST be HTTPS
   URLs without userinfo, query strings, or fragments.
+* `presentation_binding`: Boolean indicating whether the Moderator accepts
+  presentation bindings ({{presentation-binding}}). If it is absent, the
+  Moderator does not accept them.
 * `endorsements`: MUST be a non-empty array of accepted Endorsement policies.
   Each policy's `type` is a Privacy Pass token type registered with
   `Issuer-Hiding: Y` ({{ENDORSEMENT}}). Clients MUST ignore policies of
@@ -390,6 +394,9 @@ represented in a `Mole-Spend-Challenge` header, which is a structured field
 - `max_top_up`: The max_top_up amount, an integer.
 - `spend_context`: The context used to authenticate the spend challenge
   information, a byte string.
+- `presentation_binding`: Whether the Relying Party expects the Client to
+  include a presentation binding ({{presentation-binding}}), a boolean. This
+  member is optional; if it is absent, its value is false.
 
 The spend context is an implementation and deployment specific field that is
 used to authenticate the spend challenge parameters; see {{spend-context}} for
@@ -702,7 +709,26 @@ the Client discards the pending state and the resulting Credential, if any.
 
 Presentation begins by the Client selecting a Credential and atomically marking
 it as in-use. The Client then constructs a PresentationAndUpdate from
-the selected Credential and spend challenge, as follows:
+the selected Credential and spend challenge, as follows.
+
+The spend proof in the presentation is bound to a 32-octet `challenge_digest`,
+which covers the spend context and, if there is one, the presentation binding
+({{presentation-binding}}):
+
+~~~
+challenge_digest = SHA-256(
+    "MOLE-Credential-Presentation-v1" || 0x00 ||
+    I2OSP(len(spend_context), 2) || spend_context ||
+    presentation_binding)
+~~~
+
+This construction is called the `DerivePresentationDigest` procedure. Here
+`spend_context` is the decoded byte string from the spend challenge, and
+`presentation_binding` is either exactly 32 octets or, if there is no
+presentation binding, empty. The label is fixed ASCII bytes and `0x00` is one
+zero octet. A spend context longer than 65535 octets cannot be encoded this way
+and MUST be rejected. The Credential type MUST bind `challenge_digest` into the
+spend proof, so that the proof does not verify under a different value.
 
 [[TODO: PresentationAndUpdate construction]]
 
@@ -732,8 +758,17 @@ the Relying Party that issued the spend challenge, which is also the origin of
 its `response_url`. The Moderator first verifies the spend parameters, including
 `origin`, using the spend context, and MUST reject the request if the spend
 context does not cover this origin; see {{spend-context}} for more
-information. If this succeeds, the Moderator uses the
-supplied parameters to verify the Presentation, like so:
+information.
+
+If the Client uses a presentation binding, the content also has a
+`presentation_binding` member with its unpadded base64url encoding. A Moderator
+that supports presentation bindings MUST reject a value that does not decode to
+32 octets.
+
+If these checks succeed, the Moderator computes `challenge_digest` from the
+`spend_context` and `presentation_binding` that it received, and uses it with
+the supplied parameters to verify the Presentation. It MUST reject a spend proof
+that does not verify under this `challenge_digest`:
 
 [[TODO: describe how PresentationAndUpdate is verified and processed]]
 
@@ -838,7 +873,9 @@ is not specified.
 
 The receipt MUST authenticate the spend challenge and presentation, including
 the spend context and presentation nullifier, and MUST let the Relying Party
-identify the spend challenge it answers. It MUST also meet the separation
+identify the spend challenge it answers. It MUST authenticate the presentation
+binding that the Moderator verified, or that there was none
+({{presentation-binding}}). It MUST also meet the separation
 requirement in {{value-separation}}.
 
 [[TODO: extract nullifier from the presentation]]
@@ -849,7 +886,8 @@ MAC that covers the spend parameters. For example:
 
 ~~~
 fields = I2OSP(len(spend_context), 2) || spend_context ||
-         I2OSP(len(nullifier), 2) || nullifier
+         I2OSP(len(nullifier), 2) || nullifier ||
+         I2OSP(len(presentation_binding), 2) || presentation_binding
 receipt = fields || HMAC(k, "MOLE-Receipt-v1" || 0x00 || fields)
 ~~~
 
@@ -858,6 +896,123 @@ The Relying Party finds the corresponding spend challenge from the nonce in `spe
 The Relying Party, having the same shared key, can verify this receipt as
 needed before processing more information. Alternatives such as digital
 signatures or an out-of-band mechanism are also possible.
+
+## Presentation Binding {#presentation-binding}
+
+A spend proof covers the spend context, and so the spend challenge that it
+answers. It does not cover what the spend is for. A party that obtains a
+presentation or a Receipt before the Relying Party has accepted it can use it
+for something else.
+
+A presentation binding closes this gap. It is an optional 32-octet value that
+the Client computes over what the spend is for, such as a request, and that the
+spend proof covers through `challenge_digest` ({{presentation}}). This document
+does not define what goes into it. The application that uses MOLE does, in an
+application profile. To MOLE, it is an opaque value.
+
+A presentation binding is different from the binding to a sender in
+{{sender-binding}}. The Client computes a presentation binding, and it says what
+the spend is for. The Relying Party sets a sender binding, and it limits who can
+deliver the Receipt. Either can be used without the other.
+
+### Use
+
+A Relying Party that expects a presentation binding sets `presentation_binding`
+in the spend challenge ({{spend-challenge}}). A Moderator that accepts them sets
+`presentation_binding` in its configuration
+({{moderator-configuration-format}}).
+
+A Client MUST NOT send a presentation binding to a Moderator that does not
+accept them, because the presentation would fail and the Client would lose the
+Credential. If a spend challenge expects a presentation binding and the Client
+does not know which application profile applies, or the Moderator does not
+accept presentation bindings, the Client MUST handle the spend challenge as if
+it had no suitable Credential, and MUST NOT begin the issuance flow for it.
+
+A Relying Party that expects a presentation binding:
+
+* MUST compute the value itself, from what it received and is about to act on.
+  It MUST NOT take the value from the Client or the Moderator without comparing
+  it with its own.
+* MUST accept the spend only if its own value equals the one that the Moderator
+  verified, which the Receipt authenticates ({{receipts}}).
+* MUST reject the spend if there was no presentation binding.
+
+A Relying Party that receives a Receipt with a presentation binding that it did
+not expect MUST either check it in this way or reject the Receipt.
+
+### Requirements for Application Profiles {#binding-profiles}
+
+An application profile defines the input that the Client and the Relying Party
+hash to obtain the presentation binding. The input:
+
+* MUST cover everything that affects whether and how the Relying Party acts on
+  the spend. For a request, this includes its content. Anything left out can be
+  changed without the Relying Party noticing.
+* MUST start with a label that is specific to the application profile, and MUST
+  be encoded so that two different inputs never have the same encoding.
+* MUST include a value of at least 128 bits that the Client chooses at random
+  for each presentation and sends to the Relying Party, but not to the
+  Moderator.
+* cannot include the presentation or the Receipt, because both are created after
+  the presentation binding.
+
+The hash function MUST be collision resistant and have 32 octets of output, such
+as SHA-256.
+
+The random value protects the Client's privacy towards the Moderator. Without
+it, the Moderator could guess what the spend is for, for example by hashing the
+requests for well-known pages, and test each guess. It could also recognize
+repeated requests. The random value does not help if the Relying Party and the
+Moderator are the same party or share what they receive.
+
+### Endorsements {#endorsement-binding}
+
+A Client can also present an Endorsement for a purpose other than obtaining a
+Credential, for example to show that an accepted Anchor endorsed the sender of a
+request. Such a presentation MUST have a presentation binding, and its
+`challenge_digest` is computed as follows:
+
+~~~
+challenge_digest = SHA-256(
+    "MOLE-Endorsement-Presentation-v1" || 0x00 ||
+    redemption_context || presentation_binding)
+~~~
+
+The label keeps this value apart from the one used to obtain a Credential
+({{issuance}}). A Token made for one purpose does not verify for the other.
+
+The presentation binding, and anything else that changes with each request, MUST
+NOT be an input to `redemption_context`. The `presentation_limit` of an
+Endorsement applies to each redemption context, and the nullifier repeats only
+within one redemption context ({{ENDORSEMENT}}). If the redemption context
+changed with each request, every presentation would have a new nullifier, and
+the limit would have no effect.
+
+[[OPEN ISSUE: Which redemption context do these presentations use, and which
+limit? If they use the one that `DeriveRedemptionContext` returns, they count
+towards the same limit as obtaining a Credential.]]
+
+### Open Issues
+
+[[OPEN ISSUE: A Client might want to present without having received a spend
+challenge, for example with its first request. `DerivePresentationDigest` allows
+this with an empty spend context, but this document does not yet say how the
+Client learns the spend parameters. Without a spend context, nothing
+authenticates `max_top_up` and `origin` to the Moderator either, and
+`challenge_digest` does not cover them.]]
+
+[[OPEN ISSUE: If a presentation arrives at the Relying Party with the request
+that it is for, the Relying Party has to submit it to the Moderator. This
+document only describes how a Client does so.]]
+
+[[OPEN ISSUE: The spend challenge says that a presentation binding is expected,
+but not which application profile applies. Should the member name the
+application profile instead?]]
+
+[[OPEN ISSUE: A presentation binding relies on nobody being able to turn a proof
+for one `challenge_digest` into a proof for another. The Credential and
+Endorsement types need to state this as a security property.]]
 
 ## Binding a Spend to the Sender of a Request {#sender-binding}
 
