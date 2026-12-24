@@ -1210,7 +1210,7 @@ discusses privacy and security considerations specific to the HTTP binding.<a hr
                 <p id="section-toc.1-1.7.2.2.1"><a href="#section-7.2" class="auto internal xref">7.2</a>.  <a href="#name-presentation-binding" class="internal xref">Presentation Binding</a></p>
 <ul class="compact toc ulBare ulEmpty">
 <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2.2.1">
-                    <p id="section-toc.1-1.7.2.2.2.1.1"><a href="#section-7.2.1" class="auto internal xref">7.2.1</a>.  <a href="#name-use" class="internal xref">Use</a></p>
+                    <p id="section-toc.1-1.7.2.2.2.1.1"><a href="#section-7.2.1" class="auto internal xref">7.2.1</a>.  <a href="#name-checking-the-value" class="internal xref">Checking the Value</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.7.2.2.2.2">
                     <p id="section-toc.1-1.7.2.2.2.2.1"><a href="#section-7.2.2" class="auto internal xref">7.2.2</a>.  <a href="#name-requirements-for-applicatio" class="internal xref">Requirements for Application Profiles</a></p>
@@ -1405,7 +1405,6 @@ moderator-configuration = {
   "finalize_url": tstr,
   "credential_keys": [+ credential-key],
   "endorsements": [+ endorsement-policy],
-  ? "presentation_binding": bool,  ; true if supported
   * tstr =&gt; any
 }
 
@@ -1443,12 +1442,7 @@ anchor-entry = {
 URLs without userinfo, query strings, or fragments.<a href="#section-3.2-5.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.2-5.2">
-            <p id="section-3.2-5.2.1"><code>presentation_binding</code>: Boolean indicating whether the Moderator accepts
-presentation bindings (<a href="#presentation-binding" class="auto internal xref">Section 7.2</a>). If it is absent, the
-Moderator does not accept them.<a href="#section-3.2-5.2.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.2-5.3">
-            <p id="section-3.2-5.3.1"><code>endorsements</code>: <span class="bcp14">MUST</span> be a non-empty array of accepted Endorsement policies.
+            <p id="section-3.2-5.2.1"><code>endorsements</code>: <span class="bcp14">MUST</span> be a non-empty array of accepted Endorsement policies.
 Each policy's <code>type</code> is a Privacy Pass token type registered with
 <code>Issuer-Hiding: Y</code> (<span>[<a href="#ENDORSEMENT" class="cite xref">ENDORSEMENT</a>]</span>). Clients <span class="bcp14">MUST</span> ignore policies of
 unsupported types.
@@ -1465,50 +1459,50 @@ constructing the Anchor Set. A Client <span class="bcp14">MUST</span> reject a s
 duplicate or malformed keys or invalid fields. Moderators <span class="bcp14">SHOULD</span> keep
 Anchor Sets stable across Clients, and Clients <span class="bcp14">SHOULD</span> limit the number of
 entries they will process, to prevent privacy partitioning and resource
-exhaustion.<a href="#section-3.2-5.3.1" class="pilcrow">¶</a></p>
+exhaustion.<a href="#section-3.2-5.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.2-5.4">
-            <p id="section-3.2-5.4.1"><code>credential_keys</code>: <span class="bcp14">MUST</span> be a non-empty array of active credential key entries.
-Each entry contains:<a href="#section-3.2-5.4.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-3.2-5.3">
+            <p id="section-3.2-5.3.1"><code>credential_keys</code>: <span class="bcp14">MUST</span> be a non-empty array of active credential key entries.
+Each entry contains:<a href="#section-3.2-5.3.1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3.2-5.4.2.1">
-                <p id="section-3.2-5.4.2.1.1"><code>credential_type</code>: Two-byte unsigned integer identifying the MOLE Credential Type.<a href="#section-3.2-5.4.2.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-3.2-5.3.2.1">
+                <p id="section-3.2-5.3.2.1.1"><code>credential_type</code>: Two-byte unsigned integer identifying the MOLE Credential Type.<a href="#section-3.2-5.3.2.1.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-3.2-5.4.2.2">
-                <p id="section-3.2-5.4.2.2.1"><code>ciphersuite</code>: String identifying the cryptographic parameter set and key
+              <li class="normal" id="section-3.2-5.3.2.2">
+                <p id="section-3.2-5.3.2.2.1"><code>ciphersuite</code>: String identifying the cryptographic parameter set and key
 format, scoped to <code>credential_type</code>, and defined by the corresponding
-credential specification.<a href="#section-3.2-5.4.2.2.1" class="pilcrow">¶</a></p>
+credential specification.<a href="#section-3.2-5.3.2.2.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-3.2-5.4.2.3">
-                <p id="section-3.2-5.4.2.3.1"><code>public_key</code>: The Moderator's serialized public key for the specified
+              <li class="normal" id="section-3.2-5.3.2.3">
+                <p id="section-3.2-5.3.2.3.1"><code>public_key</code>: The Moderator's serialized public key for the specified
 <code>credential_type</code> and <code>ciphersuite</code>, encoded using unpadded base64url
-(<span><a href="https://rfc-editor.org/rfc/rfc4648#section-5" class="relref">Section 5</a> of [<a href="#BASE64" class="cite xref">BASE64</a>]</span>, without padding).<a href="#section-3.2-5.4.2.3.1" class="pilcrow">¶</a></p>
+(<span><a href="https://rfc-editor.org/rfc/rfc4648#section-5" class="relref">Section 5</a> of [<a href="#BASE64" class="cite xref">BASE64</a>]</span>, without padding).<a href="#section-3.2-5.3.2.3.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-3.2-5.4.2.4">
-                <p id="section-3.2-5.4.2.4.1"><code>credential_context</code>: Opaque byte string identifying the epoch or policy for
+              <li class="normal" id="section-3.2-5.3.2.4">
+                <p id="section-3.2-5.3.2.4.1"><code>credential_context</code>: Opaque byte string identifying the epoch or policy for
 Credentials under the key, encoded using unpadded base64url
 (<span><a href="https://rfc-editor.org/rfc/rfc4648#section-5" class="relref">Section 5</a> of [<a href="#BASE64" class="cite xref">BASE64</a>]</span>, without padding). Clients <span class="bcp14">MUST</span> reject entries whose decoded
 <code>credential_context</code> exceeds the maximum length allowed by the credential
-specification.<a href="#section-3.2-5.4.2.4.1" class="pilcrow">¶</a></p>
+specification.<a href="#section-3.2-5.3.2.4.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-3.2-5.4.2.5">
-                <p id="section-3.2-5.4.2.5.1"><code>balance_width</code>: Integer <code>L</code> in <code>1..64</code>, fixed for the lifetime of the key
-and credential context.<a href="#section-3.2-5.4.2.5.1" class="pilcrow">¶</a></p>
+              <li class="normal" id="section-3.2-5.3.2.5">
+                <p id="section-3.2-5.3.2.5.1"><code>balance_width</code>: Integer <code>L</code> in <code>1..64</code>, fixed for the lifetime of the key
+and credential context.<a href="#section-3.2-5.3.2.5.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-3.2-5.4.2.6">
-                <p id="section-3.2-5.4.2.6.1"><code>initial_balance</code>: Nonnegative integer number of credits issued with each
+              <li class="normal" id="section-3.2-5.3.2.6">
+                <p id="section-3.2-5.3.2.6.1"><code>initial_balance</code>: Nonnegative integer number of credits issued with each
 new Credential under this key. For EC-ACT, it <span class="bcp14">MUST</span> be less than <code>2^L</code>,
 where <code>L</code> is <code>balance_width</code>. The Moderator <span class="bcp14">MUST</span> use this published value
 for every issuance under the entry, and Clients <span class="bcp14">MUST</span> reject an issuance
-response with a different initial balance.<a href="#section-3.2-5.4.2.6.1" class="pilcrow">¶</a></p>
+response with a different initial balance.<a href="#section-3.2-5.3.2.6.1" class="pilcrow">¶</a></p>
 </li>
-              <li class="normal" id="section-3.2-5.4.2.7">
-                <p id="section-3.2-5.4.2.7.1"><code>issuance</code>: Boolean indicating whether the entry is used for new Issuance.<a href="#section-3.2-5.4.2.7.1" class="pilcrow">¶</a></p>
+              <li class="normal" id="section-3.2-5.3.2.7">
+                <p id="section-3.2-5.3.2.7.1"><code>issuance</code>: Boolean indicating whether the entry is used for new Issuance.<a href="#section-3.2-5.3.2.7.1" class="pilcrow">¶</a></p>
 </li>
             </ul>
 </li>
-          <li class="normal" id="section-3.2-5.5">
-            <p id="section-3.2-5.5.1">A Moderator <span class="bcp14">MUST NOT</span> publish more than one entry with <code>"issuance": true</code> (an
+          <li class="normal" id="section-3.2-5.4">
+            <p id="section-3.2-5.4.1">A Moderator <span class="bcp14">MUST NOT</span> publish more than one entry with <code>"issuance": true</code> (an
 issuance key) for the same <code>(credential_type, ciphersuite)</code> pair, and Clients
 <span class="bcp14">MUST</span> reject configurations that violate this. Moderators <span class="bcp14">SHOULD</span> normally
 publish a single issuance key overall and publish multiple issuance keys only
@@ -1517,19 +1511,19 @@ Issuance flow (<a href="#issuance" class="auto internal xref">Section 6</a>), Cl
 supported <code>(credential_type, ciphersuite)</code> (selecting by client preference if
 multiple supported issuance keys are present). Entries with <code>"issuance":
 false</code> are retiring keys that remain active for Presentation and updates of
-existing Credentials and <span class="bcp14">MUST NOT</span> be used for new Issuance.<a href="#section-3.2-5.5.1" class="pilcrow">¶</a></p>
+existing Credentials and <span class="bcp14">MUST NOT</span> be used for new Issuance.<a href="#section-3.2-5.4.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.2-5.5">
+            <p id="section-3.2-5.5.1">Clients <span class="bcp14">MUST</span> ignore unknown members in the configuration object and in
+<code>credential_keys</code> entries, and skip <code>credential_keys</code> entries with an
+unsupported <code>credential_type</code> or <code>ciphersuite</code>, for forward compatibility.<a href="#section-3.2-5.5.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.2-5.6">
-            <p id="section-3.2-5.6.1">Clients <span class="bcp14">MUST</span> ignore unknown members in the configuration object and in
-<code>credential_keys</code> entries, and skip <code>credential_keys</code> entries with an
-unsupported <code>credential_type</code> or <code>ciphersuite</code>, for forward compatibility.<a href="#section-3.2-5.6.1" class="pilcrow">¶</a></p>
+            <p id="section-3.2-5.6.1">Clients <span class="bcp14">MUST</span> reject configurations that violate protocol-specific key
+invariants for a supported <code>(credential_type, ciphersuite)</code>.<a href="#section-3.2-5.6.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.2-5.7">
-            <p id="section-3.2-5.7.1">Clients <span class="bcp14">MUST</span> reject configurations that violate protocol-specific key
-invariants for a supported <code>(credential_type, ciphersuite)</code>.<a href="#section-3.2-5.7.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.2-5.8">
-            <p id="section-3.2-5.8.1">To rotate keys or credential contexts without immediately invalidating
+            <p id="section-3.2-5.7.1">To rotate keys or credential contexts without immediately invalidating
 in-flight or stored Credentials during configuration rollout, a Moderator <span class="bcp14">MAY</span>
 publish both the retiring entry (<code>"issuance": false</code>) and the new issuance
 entry (<code>"issuance": true</code>) in <code>credential_keys</code> during a transition period and
@@ -1537,7 +1531,7 @@ remove the old entry once the transition completes. Moderators <span class="bcp1
 number of active entries small (typically one in steady state and two during
 rotation), and Clients <span class="bcp14">SHOULD</span> enforce a small upper bound on the number of
 entries in <code>credential_keys</code> and reject configurations that exceed it, to
-avoid splitting the client anonymity set (see <a href="#privacy-considerations" class="auto internal xref">Section 11</a>).<a href="#section-3.2-5.8.1" class="pilcrow">¶</a></p>
+avoid splitting the client anonymity set (see <a href="#privacy-considerations" class="auto internal xref">Section 11</a>).<a href="#section-3.2-5.7.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-3.2-6">For example (non-normative):<a href="#section-3.2-6" class="pilcrow">¶</a></p>
@@ -1791,11 +1785,6 @@ same origin as the Relying Party that issued the spend challenge.<a href="#secti
         <li class="normal" id="section-5-2.5">
           <p id="section-5-2.5.1"><code>spend_context</code>: The context used to authenticate the spend challenge
 information, a byte string.<a href="#section-5-2.5.1" class="pilcrow">¶</a></p>
-</li>
-        <li class="normal" id="section-5-2.6">
-          <p id="section-5-2.6.1"><code>presentation_binding</code>: Whether the Relying Party expects the Client to
-include a presentation binding (<a href="#presentation-binding" class="auto internal xref">Section 7.2</a>), a boolean. This
-member is optional; if it is absent, its value is false.<a href="#section-5-2.6.1" class="pilcrow">¶</a></p>
 </li>
       </ul>
 <p id="section-5-3">The spend context is an implementation and deployment specific field that is
@@ -2118,7 +2107,7 @@ the Client discards the pending state and the resulting Credential, if any.<a hr
 it as in-use. The Client then constructs a PresentationAndUpdate from
 the selected Credential and spend challenge, as follows.<a href="#section-7-1" class="pilcrow">¶</a></p>
 <p id="section-7-2">The spend proof in the presentation is bound to a 32-octet <code>challenge_digest</code>,
-which covers the spend context and, if there is one, the presentation binding
+which covers the spend context and the presentation binding
 (<a href="#presentation-binding" class="auto internal xref">Section 7.2</a>):<a href="#section-7-2" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-7-3">
 <pre>
@@ -2130,11 +2119,11 @@ challenge_digest = SHA-256(
 </div>
 <p id="section-7-4">This construction is called the <code>DerivePresentationDigest</code> procedure. Here
 <code>spend_context</code> is the decoded byte string from the spend challenge, and
-<code>presentation_binding</code> is either exactly 32 octets or, if there is no
-presentation binding, empty. The label is fixed ASCII bytes and <code>0x00</code> is one
-zero octet. A spend context longer than 65535 octets cannot be encoded this way
-and <span class="bcp14">MUST</span> be rejected. The Credential type <span class="bcp14">MUST</span> bind <code>challenge_digest</code> into the
-spend proof, so that the proof does not verify under a different value.<a href="#section-7-4" class="pilcrow">¶</a></p>
+<code>presentation_binding</code> is always 32 octets. The label is fixed ASCII bytes and
+<code>0x00</code> is one zero octet. A spend context longer than 65535 octets cannot be
+encoded this way and <span class="bcp14">MUST</span> be rejected. The Credential type <span class="bcp14">MUST</span> bind
+<code>challenge_digest</code> into the spend proof, so that the proof does not verify under
+a different value.<a href="#section-7-4" class="pilcrow">¶</a></p>
 <p id="section-7-5">[[TODO: PresentationAndUpdate construction]]<a href="#section-7-5" class="pilcrow">¶</a></p>
 <p id="section-7-6">The Client then generates an HTTP POST request to send to the Moderator
 Presentation URL, with the PresentationAndUpdate as the content. The media type
@@ -2152,6 +2141,7 @@ Content-Type: application/mole-presentation-and-update+json
   "spend": 2,
   "max_top_up": 1,
   "spend_context": "&lt;base64url-encoded spend_context&gt;",
+  "presentation_binding": "&lt;base64url-encoded presentation_binding&gt;",
   "presentation": "&lt;base64url-encoded PresentationAndUpdate&gt;"
 }
 </pre><a href="#section-7-8" class="pilcrow">¶</a>
@@ -2162,10 +2152,9 @@ its <code>response_url</code>. The Moderator first verifies the spend parameters
 <code>origin</code>, using the spend context, and <span class="bcp14">MUST</span> reject the request if the spend
 context does not cover this origin; see <a href="#spend-context" class="auto internal xref">Section 5.1</a> for more
 information.<a href="#section-7-9" class="pilcrow">¶</a></p>
-<p id="section-7-10">If the Client uses a presentation binding, the content also has a
-<code>presentation_binding</code> member with its unpadded base64url encoding. A Moderator
-that supports presentation bindings <span class="bcp14">MUST</span> reject a value that does not decode to
-32 octets.<a href="#section-7-10" class="pilcrow">¶</a></p>
+<p id="section-7-10">The <code>presentation_binding</code> member is the presentation binding that the Client
+used (<a href="#presentation-binding" class="auto internal xref">Section 7.2</a>). The Moderator <span class="bcp14">MUST</span> reject the request if the
+member is missing or does not decode to 32 octets.<a href="#section-7-10" class="pilcrow">¶</a></p>
 <p id="section-7-11">If these checks succeed, the Moderator computes <code>challenge_digest</code> from the
 <code>spend_context</code> and <code>presentation_binding</code> that it received, and uses it with
 the supplied parameters to verify the Presentation. It <span class="bcp14">MUST</span> reject a spend proof
@@ -2265,9 +2254,8 @@ is not specified.<a href="#section-7.1-1" class="pilcrow">¶</a></p>
 <p id="section-7.1-2">The receipt <span class="bcp14">MUST</span> authenticate the spend challenge and presentation, including
 the spend context and presentation nullifier, and <span class="bcp14">MUST</span> let the Relying Party
 identify the spend challenge it answers. It <span class="bcp14">MUST</span> authenticate the presentation
-binding that the Moderator verified, or that there was none
-(<a href="#presentation-binding" class="auto internal xref">Section 7.2</a>). It <span class="bcp14">MUST</span> also meet the separation
-requirement in <a href="#value-separation" class="auto internal xref">Section 9</a>.<a href="#section-7.1-2" class="pilcrow">¶</a></p>
+binding that the Moderator verified (<a href="#presentation-binding" class="auto internal xref">Section 7.2</a>). It <span class="bcp14">MUST</span> also
+meet the separation requirement in <a href="#value-separation" class="auto internal xref">Section 9</a>.<a href="#section-7.1-2" class="pilcrow">¶</a></p>
 <p id="section-7.1-3">[[TODO: extract nullifier from the presentation]]<a href="#section-7.1-3" class="pilcrow">¶</a></p>
 <p id="section-7.1-4">In the case where the Moderator and Relying Party are co-located, i.e., operated
 on the same host or same platform, one way to construct it is by producing a
@@ -2276,7 +2264,7 @@ MAC that covers the spend parameters. For example:<a href="#section-7.1-4" class
 <pre>
 fields = I2OSP(len(spend_context), 2) || spend_context ||
          I2OSP(len(nullifier), 2) || nullifier ||
-         I2OSP(len(presentation_binding), 2) || presentation_binding
+         presentation_binding
 receipt = fields || HMAC(k, "MOLE-Receipt-v1" || 0x00 || fields)
 </pre><a href="#section-7.1-5" class="pilcrow">¶</a>
 </div>
@@ -2291,51 +2279,45 @@ signatures or an out-of-band mechanism are also possible.<a href="#section-7.1-7
         <h3 id="name-presentation-binding">
 <a href="#section-7.2" class="section-number selfRef">7.2. </a><a href="#name-presentation-binding" class="section-name selfRef">Presentation Binding</a>
         </h3>
-<p id="section-7.2-1">A spend proof covers the spend context, and so the spend challenge that it
-answers. It does not cover what the spend is for. A party that obtains a
-presentation or a Receipt before the Relying Party has accepted it can use it
-for something else.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
-<p id="section-7.2-2">A presentation binding closes this gap. It is an optional 32-octet value that
-the Client computes over what the spend is for, such as a request, and that the
-spend proof covers through <code>challenge_digest</code> (<a href="#presentation" class="auto internal xref">Section 7</a>). This document
-does not define what goes into it. The application that uses MOLE does, in an
-application profile. To MOLE, it is an opaque value.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
+<p id="section-7.2-1">Every presentation carries a presentation binding. This is a 32-octet value that
+the Client computes over what the presentation is for, such as a request. The
+spend proof covers it through <code>challenge_digest</code> (<a href="#presentation" class="auto internal xref">Section 7</a>), so a party
+that obtains a presentation or a Receipt cannot use it for something else.<a href="#section-7.2-1" class="pilcrow">¶</a></p>
+<p id="section-7.2-2">This document defines where the value goes, but not what it covers. That depends
+on how MOLE is used, so each use of MOLE defines it in an application profile.
+To MOLE, the value is opaque. The Client and the Relying Party <span class="bcp14">MUST</span> use the same
+application profile. A Client <span class="bcp14">MUST NOT</span> present if it does not know which one the
+Relying Party uses, because the Relying Party would not accept the spend.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
 <p id="section-7.2-3">A presentation binding is different from the binding to a sender in
 <a href="#sender-binding" class="auto internal xref">Section 7.3</a>. The Client computes a presentation binding, and it says what
-the spend is for. The Relying Party sets a sender binding, and it limits who can
-deliver the Receipt. Either can be used without the other.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
-<div id="use">
+the presentation is for. The Relying Party sets a sender binding, and it limits
+who can deliver the Receipt. A Relying Party can use a sender binding in
+addition to the presentation binding.<a href="#section-7.2-3" class="pilcrow">¶</a></p>
+<div id="checking-the-value">
 <section id="section-7.2.1">
-          <h4 id="name-use">
-<a href="#section-7.2.1" class="section-number selfRef">7.2.1. </a><a href="#name-use" class="section-name selfRef">Use</a>
+          <h4 id="name-checking-the-value">
+<a href="#section-7.2.1" class="section-number selfRef">7.2.1. </a><a href="#name-checking-the-value" class="section-name selfRef">Checking the Value</a>
           </h4>
-<p id="section-7.2.1-1">A Relying Party that expects a presentation binding sets <code>presentation_binding</code>
-in the spend challenge (<a href="#spend-challenge" class="auto internal xref">Section 5</a>). A Moderator that accepts them sets
-<code>presentation_binding</code> in its configuration
-(<a href="#moderator-configuration-format" class="auto internal xref">Section 3.2</a>).<a href="#section-7.2.1-1" class="pilcrow">¶</a></p>
-<p id="section-7.2.1-2">A Client <span class="bcp14">MUST NOT</span> send a presentation binding to a Moderator that does not
-accept them, because the presentation would fail and the Client would lose the
-Credential. If a spend challenge expects a presentation binding and the Client
-does not know which application profile applies, or the Moderator does not
-accept presentation bindings, the Client <span class="bcp14">MUST</span> handle the spend challenge as if
-it had no suitable Credential, and <span class="bcp14">MUST NOT</span> begin the issuance flow for it.<a href="#section-7.2.1-2" class="pilcrow">¶</a></p>
-<p id="section-7.2.1-3">A Relying Party that expects a presentation binding:<a href="#section-7.2.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.2.1-1">The Moderator checks that the spend proof covers the presentation binding. It
+cannot tell whether the value is the right one, so the Relying Party does that.
+The Relying Party:<a href="#section-7.2.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-7.2.1-4.1">
-              <p id="section-7.2.1-4.1.1"><span class="bcp14">MUST</span> compute the value itself, from what it received and is about to act on.
-It <span class="bcp14">MUST NOT</span> take the value from the Client or the Moderator without comparing
-it with its own.<a href="#section-7.2.1-4.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-7.2.1-2.1">
+              <p id="section-7.2.1-2.1.1"><span class="bcp14">MUST</span> compute the value itself, from what it received. It <span class="bcp14">MUST NOT</span> rely on a
+value that the Client or the Moderator sent without comparing it with its own.<a href="#section-7.2.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
-            <li class="normal" id="section-7.2.1-4.2">
-              <p id="section-7.2.1-4.2.1"><span class="bcp14">MUST</span> accept the spend only if its own value equals the one that the Moderator
-verified, which the Receipt authenticates (<a href="#receipts" class="auto internal xref">Section 7.1</a>).<a href="#section-7.2.1-4.2.1" class="pilcrow">¶</a></p>
-</li>
-            <li class="normal" id="section-7.2.1-4.3">
-              <p id="section-7.2.1-4.3.1"><span class="bcp14">MUST</span> reject the spend if there was no presentation binding.<a href="#section-7.2.1-4.3.1" class="pilcrow">¶</a></p>
+            <li class="normal" id="section-7.2.1-2.2">
+              <p id="section-7.2.1-2.2.1"><span class="bcp14">MUST</span> accept the spend only if its own value equals the one that the Moderator
+verified, which the Receipt authenticates (<a href="#receipts" class="auto internal xref">Section 7.1</a>).<a href="#section-7.2.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
-<p id="section-7.2.1-5">A Relying Party that receives a Receipt with a presentation binding that it did
-not expect <span class="bcp14">MUST</span> either check it in this way or reject the Receipt.<a href="#section-7.2.1-5" class="pilcrow">¶</a></p>
+<p id="section-7.2.1-3">The value is fixed before the Client presents, and the Receipt exists only
+afterwards. The value therefore cannot cover the Receipt, or a digest of content
+that contains it. It can cover the other parts of the request that delivers the
+Receipt.<a href="#section-7.2.1-3" class="pilcrow">¶</a></p>
+<p id="section-7.2.1-4">If the Relying Party establishes a session when it accepts the Receipt, the
+presentation binding covers only the exchange that opens the session. It does
+not cover later requests in the session.<a href="#section-7.2.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="binding-profiles">
@@ -2344,34 +2326,34 @@ not expect <span class="bcp14">MUST</span> either check it in this way or reject
 <a href="#section-7.2.2" class="section-number selfRef">7.2.2. </a><a href="#name-requirements-for-applicatio" class="section-name selfRef">Requirements for Application Profiles</a>
           </h4>
 <p id="section-7.2.2-1">An application profile defines the input that the Client and the Relying Party
-hash to obtain the presentation binding. The input:<a href="#section-7.2.2-1" class="pilcrow">¶</a></p>
+hash to obtain the presentation binding, and how the Relying Party obtains each
+part of that input. The input:<a href="#section-7.2.2-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-7.2.2-2.1">
               <p id="section-7.2.2-2.1.1"><span class="bcp14">MUST</span> cover everything that affects whether and how the Relying Party acts on
-the spend. For a request, this includes its content. Anything left out can be
-changed without the Relying Party noticing.<a href="#section-7.2.2-2.1.1" class="pilcrow">¶</a></p>
+the presentation, except the presentation and the Receipt. For a request that
+carries its own presentation, this includes the content of the request.<a href="#section-7.2.2-2.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-7.2.2-2.2">
-              <p id="section-7.2.2-2.2.1"><span class="bcp14">MUST</span> start with a label that is specific to the application profile, and <span class="bcp14">MUST</span>
-be encoded so that two different inputs never have the same encoding.<a href="#section-7.2.2-2.2.1" class="pilcrow">¶</a></p>
+              <p id="section-7.2.2-2.2.1"><span class="bcp14">MUST</span> start with a label that is specific to the application profile, so that a
+value computed for one use of MOLE is never valid for another.<a href="#section-7.2.2-2.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-7.2.2-2.3">
-              <p id="section-7.2.2-2.3.1"><span class="bcp14">MUST</span> include a value of at least 128 bits that the Client chooses at random
-for each presentation and sends to the Relying Party, but not to the
-Moderator.<a href="#section-7.2.2-2.3.1" class="pilcrow">¶</a></p>
+              <p id="section-7.2.2-2.3.1"><span class="bcp14">MUST</span> be encoded so that two different inputs never have the same encoding.<a href="#section-7.2.2-2.3.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-7.2.2-2.4">
-              <p id="section-7.2.2-2.4.1">cannot include the presentation or the Receipt, because both are created after
-the presentation binding.<a href="#section-7.2.2-2.4.1" class="pilcrow">¶</a></p>
+              <p id="section-7.2.2-2.4.1"><span class="bcp14">MUST</span> include a value of at least 128 bits that the Client chooses at random
+for each presentation and sends to the Relying Party, but not to the
+Moderator.<a href="#section-7.2.2-2.4.1" class="pilcrow">¶</a></p>
 </li>
           </ul>
 <p id="section-7.2.2-3">The hash function <span class="bcp14">MUST</span> be collision resistant and have 32 octets of output, such
 as SHA-256.<a href="#section-7.2.2-3" class="pilcrow">¶</a></p>
 <p id="section-7.2.2-4">The random value protects the Client's privacy towards the Moderator. Without
-it, the Moderator could guess what the spend is for, for example by hashing the
-requests for well-known pages, and test each guess. It could also recognize
-repeated requests. The random value does not help if the Relying Party and the
-Moderator are the same party or share what they receive.<a href="#section-7.2.2-4" class="pilcrow">¶</a></p>
+it, the Moderator could guess what the presentation is for, for example by
+hashing the requests for well-known pages, and test each guess. It could also
+recognize repeated requests. The random value does not help if the Relying Party
+and the Moderator are the same party or share what they receive.<a href="#section-7.2.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="endorsement-binding">
@@ -2379,9 +2361,10 @@ Moderator are the same party or share what they receive.<a href="#section-7.2.2-
           <h4 id="name-endorsements">
 <a href="#section-7.2.3" class="section-number selfRef">7.2.3. </a><a href="#name-endorsements" class="section-name selfRef">Endorsements</a>
           </h4>
-<p id="section-7.2.3-1">A Client can also present an Endorsement for a purpose other than obtaining a
-Credential, for example to show that an accepted Anchor endorsed the sender of a
-request. Such a presentation <span class="bcp14">MUST</span> have a presentation binding, and its
+<p id="section-7.2.3-1">A Client that presents an Endorsement to obtain a Credential binds it to the
+issuance request (<a href="#issuance" class="auto internal xref">Section 6</a>). A Client can also present an Endorsement for
+another purpose, for example to show that an accepted Anchor endorsed the sender
+of a request. Such a presentation carries a presentation binding, and its
 <code>challenge_digest</code> is computed as follows:<a href="#section-7.2.3-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-7.2.3-2">
 <pre>
@@ -2390,8 +2373,8 @@ challenge_digest = SHA-256(
     redemption_context || presentation_binding)
 </pre><a href="#section-7.2.3-2" class="pilcrow">¶</a>
 </div>
-<p id="section-7.2.3-3">The label keeps this value apart from the one used to obtain a Credential
-(<a href="#issuance" class="auto internal xref">Section 6</a>). A Token made for one purpose does not verify for the other.<a href="#section-7.2.3-3" class="pilcrow">¶</a></p>
+<p id="section-7.2.3-3">The label keeps this value apart from the one used to obtain a Credential. A
+Token made for one purpose does not verify for the other.<a href="#section-7.2.3-3" class="pilcrow">¶</a></p>
 <p id="section-7.2.3-4">The presentation binding, and anything else that changes with each request, <span class="bcp14">MUST NOT</span> be an input to <code>redemption_context</code>. The <code>presentation_limit</code> of an
 Endorsement applies to each redemption context, and the nullifier repeats only
 within one redemption context (<span>[<a href="#ENDORSEMENT" class="cite xref">ENDORSEMENT</a>]</span>). If the redemption context
@@ -2416,12 +2399,9 @@ authenticates <code>max_top_up</code> and <code>origin</code> to the Moderator e
 <p id="section-7.2.4-2">[[OPEN ISSUE: If a presentation arrives at the Relying Party with the request
 that it is for, the Relying Party has to submit it to the Moderator. This
 document only describes how a Client does so.]]<a href="#section-7.2.4-2" class="pilcrow">¶</a></p>
-<p id="section-7.2.4-3">[[OPEN ISSUE: The spend challenge says that a presentation binding is expected,
-but not which application profile applies. Should the member name the
-application profile instead?]]<a href="#section-7.2.4-3" class="pilcrow">¶</a></p>
-<p id="section-7.2.4-4">[[OPEN ISSUE: A presentation binding relies on nobody being able to turn a proof
-for one <code>challenge_digest</code> into a proof for another. The Credential and
-Endorsement types need to state this as a security property.]]<a href="#section-7.2.4-4" class="pilcrow">¶</a></p>
+<p id="section-7.2.4-3">[[OPEN ISSUE: The presentation binding relies on nobody being able to turn a
+proof for one <code>challenge_digest</code> into a proof for another. The Credential and
+Endorsement types need to state this as a security property.]]<a href="#section-7.2.4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
