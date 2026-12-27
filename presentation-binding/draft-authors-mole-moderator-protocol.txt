@@ -5,14 +5,14 @@
 Network Working Group                                           E. Kovac
 Internet-Draft                                                Google LLC
 Intended status: Informational                                D. Jackson
-Expires: 27 June 2027                                            Mozilla
+Expires: 30 June 2027                                            Mozilla
                                                               T. Meunier
                                                               Cloudflare
                                                           B. VanderSloot
                                                                  Mozilla
                                                               C. A. Wood
                                                               Cloudflare
-                                                        24 December 2026
+                                                        27 December 2026
 
 
                       The MOLE Moderator Protocol
@@ -55,7 +55,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 27 June 2027.
+   This Internet-Draft will expire on 30 June 2027.
 
 Copyright Notice
 
@@ -1211,8 +1211,14 @@ return issuance_response
       none.  If it accepted a spend context without one, a Moderator
       that has the key k could replace the spend context of an
       authenticated sender with one that anybody can use.  It cannot do
-      so if a commitment is required, because it cannot compute the
-      commitment for another sender without the salt.
+      so if a commitment is required and the next rule holds.
+
+   *  A party that does not know the salt MUST NOT be able to compute
+      the commitment for one sender, even after seeing the commitment
+      for another sender under the same salt.  Hiding the sender and
+      binding to one sender do not give this by themselves.  In the
+      example above, it relies on SHA-256 acting as a MAC when its input
+      starts with a secret 32-octet salt.
 
    The spend context MUST NOT reveal to the Moderator who the sender is,
    or whether the request was authenticated.  It MUST NOT contain a
@@ -1222,6 +1228,21 @@ return issuance_response
    sender.  Its length and structure MUST NOT depend on the sender, so a
    Relying Party MUST NOT store the identifier for some requests and use
    a commitment for others.
+
+   This does not stop the Moderator from finding out by testing, however
+   it issues Receipts.  It can issue a Receipt for a spend context that
+   it has seen, deliver it to the Relying Party on a request without
+   authentication, and see whether the Relying Party accepts it.  If it
+   does, the challenge was for a request without authentication, and the
+   Client's own delivery of the Receipt then fails because the nonce is
+   used up.  If it does not, the challenge was for an authenticated
+   request, which the test does not identify.  The challenge then stays
+   open, and the Client notices nothing.  If the Moderator can also
+   authenticate as a sender, for example with a key of its own, it can
+   test in the same way whether a challenge was for that sender.
+   Storing the sender identifier with the nonce does not prevent any of
+   this.  A Relying Party that does not accept Receipts on requests
+   without authentication leaves the Moderator nothing to test there.
 
    A Client that authenticates a request, and receives a spend challenge
    in response, MUST authenticate the request that delivers the Receipt
@@ -1516,7 +1537,9 @@ Mole-Update: receipt=:<base64-encoded Receipt>:, refund_context=:<base64-encoded
       of a request could reveal that sender to the Moderator through the
       spend context, or reveal whether the request was authenticated.
       Section 7.3 forbids both.  A Client cannot detect it, because the
-      spend context is opaque to the Client.
+      spend context is opaque to the Client.  The Moderator can still
+      test whether a challenge was for a request without authentication,
+      by delivering a Receipt itself (Section 7.3).
 
    *  Connection and transport isolation (cross-site connection
       pooling): Clients MUST NOT reuse TCP connections, HTTP/2 or HTTP/3
