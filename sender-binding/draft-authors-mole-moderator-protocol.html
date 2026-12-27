@@ -2347,16 +2347,19 @@ secret salt. It <span class="bcp14">MUST NOT</span> contain a value that repeats
 challenges of one sender. Its length and structure <span class="bcp14">MUST NOT</span> depend on the
 sender, so a Relying Party <span class="bcp14">MUST NOT</span> store the identifier for some requests and
 use a commitment for others.<a href="#section-7.2-13" class="pilcrow">¶</a></p>
-<p id="section-7.2-14">This does not stop a Moderator that has the key <code>k</code> from finding out by testing.
-It can make a Receipt for a spend context itself, deliver it to the Relying
-Party on a request without authentication, and see whether the Relying Party
-accepts it. If it does, the challenge was for a request without authentication.
-If the Moderator can also authenticate as a sender, for example with a key of
-its own, it can test in the same way whether a challenge was for that sender.
-Storing the sender identifier with the nonce does not prevent this either. A
-test that succeeds uses up the nonce, so the Client's own delivery of the
-Receipt then fails. A Relying Party that does not accept Receipts on requests
-without authentication leaves the Moderator nothing to test there.<a href="#section-7.2-14" class="pilcrow">¶</a></p>
+<p id="section-7.2-14">This does not stop the Moderator from finding out by testing, however it issues
+Receipts. It can issue a Receipt for a spend context that it has seen, deliver
+it to the Relying Party on a request without authentication, and see whether
+the Relying Party accepts it. If it does, the challenge was for a request
+without authentication, and the Client's own delivery of the Receipt then fails
+because the nonce is used up. If it does not, the challenge was for an
+authenticated request, which the test does not identify. The challenge then
+stays open, and the Client notices nothing. If the Moderator can also
+authenticate as a sender, for example with a key of its own, it can test in the
+same way whether a challenge was for that sender. Storing the sender identifier
+with the nonce does not prevent any of this. A Relying Party that does not
+accept Receipts on requests without authentication leaves the Moderator nothing
+to test there.<a href="#section-7.2-14" class="pilcrow">¶</a></p>
 <p id="section-7.2-15">A Client that authenticates a request, and receives a spend challenge in
 response, <span class="bcp14">MUST</span> authenticate the request that delivers the Receipt in the same
 way and with the same key, certificate, or token. If that authentication covers
@@ -2674,10 +2677,9 @@ Moderator's origin.<a href="#section-11-1.3.1" class="pilcrow">¶</a></p>
           <p id="section-11-1.4.1">Sender identity: A Relying Party that binds a spend to the sender of a request
 could reveal that sender to the Moderator through the spend context, or reveal
 whether the request was authenticated. <a href="#sender-binding" class="auto internal xref">Section 7.2</a> forbids both. A
-Client cannot detect it, because the spend context is opaque to the Client. A
-Moderator that has the key <code>k</code> can still test whether a challenge was for a
-request without authentication, by delivering a Receipt itself
-(<a href="#sender-binding" class="auto internal xref">Section 7.2</a>).<a href="#section-11-1.4.1" class="pilcrow">¶</a></p>
+Client cannot detect it, because the spend context is opaque to the Client.
+The Moderator can still test whether a challenge was for a request without
+authentication, by delivering a Receipt itself (<a href="#sender-binding" class="auto internal xref">Section 7.2</a>).<a href="#section-11-1.4.1" class="pilcrow">¶</a></p>
 </li>
         <li class="normal" id="section-11-1.5">
           <p id="section-11-1.5.1">Connection and transport isolation (cross-site connection pooling): Clients
