@@ -958,16 +958,19 @@ challenges of one sender. Its length and structure MUST NOT depend on the
 sender, so a Relying Party MUST NOT store the identifier for some requests and
 use a commitment for others.
 
-This does not stop a Moderator that has the key `k` from finding out by testing.
-It can make a Receipt for a spend context itself, deliver it to the Relying
-Party on a request without authentication, and see whether the Relying Party
-accepts it. If it does, the challenge was for a request without authentication.
-If the Moderator can also authenticate as a sender, for example with a key of
-its own, it can test in the same way whether a challenge was for that sender.
-Storing the sender identifier with the nonce does not prevent this either. A
-test that succeeds uses up the nonce, so the Client's own delivery of the
-Receipt then fails. A Relying Party that does not accept Receipts on requests
-without authentication leaves the Moderator nothing to test there.
+This does not stop the Moderator from finding out by testing, however it issues
+Receipts. It can issue a Receipt for a spend context that it has seen, deliver
+it to the Relying Party on a request without authentication, and see whether
+the Relying Party accepts it. If it does, the challenge was for a request
+without authentication, and the Client's own delivery of the Receipt then fails
+because the nonce is used up. If it does not, the challenge was for an
+authenticated request, which the test does not identify. The challenge then
+stays open, and the Client notices nothing. If the Moderator can also
+authenticate as a sender, for example with a key of its own, it can test in the
+same way whether a challenge was for that sender. Storing the sender identifier
+with the nonce does not prevent any of this. A Relying Party that does not
+accept Receipts on requests without authentication leaves the Moderator nothing
+to test there.
 
 A Client that authenticates a request, and receives a spend challenge in
 response, MUST authenticate the request that delivers the Receipt in the same
@@ -1249,10 +1252,9 @@ treatment.
 * Sender identity: A Relying Party that binds a spend to the sender of a request
   could reveal that sender to the Moderator through the spend context, or reveal
   whether the request was authenticated. {{sender-binding}} forbids both. A
-  Client cannot detect it, because the spend context is opaque to the Client. A
-  Moderator that has the key `k` can still test whether a challenge was for a
-  request without authentication, by delivering a Receipt itself
-  ({{sender-binding}}).
+  Client cannot detect it, because the spend context is opaque to the Client.
+  The Moderator can still test whether a challenge was for a request without
+  authentication, by delivering a Receipt itself ({{sender-binding}}).
 * Connection and transport isolation (cross-site connection pooling): Clients
   MUST NOT reuse TCP connections, HTTP/2 or HTTP/3 streams, or TLS session
   tickets between normal traffic (to a Relying Party or to the Moderator's
