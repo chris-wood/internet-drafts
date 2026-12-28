@@ -859,6 +859,150 @@ The Relying Party, having the same shared key, can verify this receipt as
 needed before processing more information. Alternatives such as digital
 signatures or an out-of-band mechanism are also possible.
 
+## Binding a Spend to the Sender of a Request {#sender-binding}
+
+A Receipt shows that a spend challenge was answered. It does not show who
+delivers it: a party that obtains a Receipt can send it to the `response_url`
+as part of a request of its own.
+
+This matters when a request also proves, by some means other than MOLE, who
+sends it, and the Relying Party takes both proofs to come from the same party.
+For example, a platform might sign its requests with HTTP Message Signatures
+{{!RFC9421}}, and a Relying Party might count spends against that platform.
+Unless the two are bound, another party can deliver the platform's Receipt
+under its own signature. If the Relying Party relies on no such proof, or a MOLE
+proof is itself what authenticates the request, there is only one proof, and
+this section does not apply.
+
+A sender identifier is a value that the Relying Party derives from the
+authentication of a request, such as the thumbprint of the key that signed it or
+a hash of the client's certificate or of its session cookie. A Relying Party
+that also accepts requests without such authentication gives all of them one
+reserved sender identifier, which differs from every other one. The rules below
+then apply to them as well.
+
+A Relying Party that attributes a spend to the sender of a request:
+
+* MUST accept the Receipt only on a request with the same sender identifier as
+  the request that it answered with the spend challenge. In particular, if one
+  of the two requests was authenticated and the other was not, it MUST reject the
+  Receipt. If the identifier comes from a cookie that the Relying Party sets in
+  the response that carries the spend challenge, that is the identifier to use.
+* MUST derive the identifier from authentication that it has verified, not from
+  the Receipt or from an unverified field of the request.
+* MUST use identifiers that differ between senders, and between the ways in
+  which it authenticates them. A key identifier that the signer can choose
+  freely does not suffice.
+
+The simplest way to do this, and the one that relies on the least, is to store
+the sender identifier with the nonce of the spend challenge ({{spend-context}}).
+The spend context then holds nothing about the sender, and nothing that the
+Moderator does can change which sender the Relying Party expects.
+
+A Relying Party that does not want to store the identifier can instead put a
+commitment to it in the spend context, and compute it again from the request
+that delivers the Receipt. For example, extending the MAC in {{spend-context}}:
+
+~~~
+sender_id = method || 0x00 || value
+salt = HMAC-SHA-256(k_rp, "MOLE-Sender-Salt-v1" || 0x00 || nonce)
+commitment = HMAC-SHA-256(salt,
+                 "MOLE-Sender-Commitment-v1" || 0x00 || sender_id)
+spend_context = nonce || commitment || HMAC(k, input || commitment)
+~~~
+
+Here:
+
+* `method` is a label for the way in which the Relying Party authenticated the
+  request. It consists of ASCII characters and contains no zero octet. `value`
+  is the identifier that this way of authenticating yields. For a request
+  without authentication, `method` is "none" and `value` is empty. The label
+  "none" MUST NOT be used for anything else. Because `method` contains no zero
+  octet, and nothing follows `value`, no two senders have the same `sender_id`,
+  and `sender_id` needs no length prefix.
+* `nonce`, `salt`, and `commitment` are 32 octets each. `input` is the MAC input
+  in {{spend-context}}, which ends with `nonce`.
+* `k_rp` is a random key of at least 32 octets that only the Relying Party
+  knows. It MUST NOT be the key `k` that the Relying Party shares with the
+  Moderator.
+
+A Relying Party that uses a commitment MUST follow these rules, whether or not
+it uses this example:
+
+* The nonce, the salt, and the commitment MUST each have a fixed length, or be
+  preceded by their length wherever they are encoded. Nothing else marks where
+  one ends and the next field starts. If the length of the salt could vary, two
+  different salts could give the same commitment, because HMAC pads a short key
+  with zero octets. If the length of the nonce could vary, the same MAC input
+  could stand for two different pairs of nonce and commitment.
+* Every spend context that the Relying Party issues MUST contain a commitment,
+  including one that answers a request without authentication. If those had no
+  commitment, each spend context would tell the Moderator whether the request
+  was authenticated.
+* When a request delivers a Receipt, the Relying Party MUST compute the
+  commitment for the sender of that request, and MUST reject the Receipt if the
+  spend context contains a different commitment or none. If it accepted a spend
+  context without one, a Moderator that has the key `k` could replace the spend
+  context of an authenticated sender with one that anybody can use. It cannot do
+  so if a commitment is required and the next rule holds.
+* A party that does not know the salt MUST NOT be able to compute the
+  commitment for one sender, even after seeing the commitment for another sender
+  under the same salt. Hiding the sender and binding to one sender do not give
+  this by themselves. In the example above, the salt is the key of HMAC-SHA-256,
+  so this holds if HMAC-SHA-256 is a secure MAC. The commitment also reveals
+  nothing about the sender if HMAC-SHA-256 is a pseudorandom function, because
+  each spend challenge has its own secret salt.
+
+The spend context MUST NOT reveal to the Moderator who the sender is, or whether
+the request was authenticated. It MUST NOT contain a sender identifier, or a
+value from which the Moderator can test a guess of one, such as a hash without a
+secret salt. It MUST NOT contain a value that repeats across the spend
+challenges of one sender. Its length and structure MUST NOT depend on the
+sender, so a Relying Party MUST NOT store the identifier for some requests and
+use a commitment for others.
+
+This does not stop the Moderator from finding out by testing, however it issues
+Receipts. It can issue a Receipt for a spend context that it has seen, deliver
+it to the Relying Party on a request without authentication, and see whether
+the Relying Party accepts it. If it does, the challenge was for a request
+without authentication, and the Client's own delivery of the Receipt then fails
+because the nonce is used up. If it does not, the challenge was for an
+authenticated request, which the test does not identify. The challenge then
+stays open, and the Client notices nothing. If the Moderator can also
+authenticate as a sender, for example with a key of its own, it can test in the
+same way whether a challenge was for that sender. Storing the sender identifier
+with the nonce does not prevent any of this. A Relying Party that does not
+accept Receipts on requests without authentication leaves the Moderator nothing
+to test there.
+
+A Client that authenticates a request, and receives a spend challenge in
+response, MUST authenticate the request that delivers the Receipt in the same
+way and with the same key, certificate, or token. If that authentication covers
+only selected parts of a request, it MUST cover the content if it can. With HTTP
+Message Signatures, this means that the Client sends and signs `Content-Digest`
+{{!RFC9530}}.
+
+What this achieves depends on how the sender is authenticated:
+
+* A signature that covers the content, or a TLS connection with a client
+  certificate: no other party can deliver a Receipt in the sender's name.
+* A value exported from the TLS connection: the same, but the Client has to
+  deliver the Receipt on the connection on which it received the spend challenge.
+* A proof of possession that does not cover the content, such as DPoP
+  {{?RFC9449}}: a party that sees such a proof can use it to deliver a different
+  Receipt. The Relying Party SHOULD reject a proof that it has seen before.
+* A cookie or a bearer token: any party that learns it can deliver a Receipt in
+  the sender's name.
+
+A binding does not show who paid. The sender of a request can pass a spend
+challenge to any Client that has a suitable Credential and deliver the Receipt
+itself. The binding makes the sender answerable for the spend; it does not show
+that the Credential belongs to the sender or to one of its users.
+
+[[OPEN ISSUE: Clients cannot tell whether a Relying Party binds a spend, or to
+which of several ways of authenticating a request. Is a parameter in
+`Mole-Spend-Challenge` needed?]]
+
 # Update
 
 The purpose of the update flow is to turn a receipt into a Credential update.
@@ -1104,9 +1248,16 @@ treatment.
 * Uncredentialed Moderator requests (sidecar isolation): Background protocol
   requests from the Client to the Moderator (`issue_url`, `present_url`, and
   `finalize_url`) MUST omit ambient credentials (such as cookies, HTTP
-  authentication headers, and client TLS certificates) and bypass shared HTTP
-  caches so the Moderator cannot link an anonymous Credential operation to a
-  logged-in session or cached identifier on the Moderator's origin.
+  authentication headers, HTTP message signatures, and client TLS certificates)
+  and bypass shared HTTP caches so the Moderator cannot link an anonymous
+  Credential operation to a logged-in session or cached identifier on the
+  Moderator's origin.
+* Sender identity: A Relying Party that binds a spend to the sender of a request
+  could reveal that sender to the Moderator through the spend context, or reveal
+  whether the request was authenticated. {{sender-binding}} forbids both. A
+  Client cannot detect it, because the spend context is opaque to the Client.
+  The Moderator can still test whether a challenge was for a request without
+  authentication, by delivering a Receipt itself ({{sender-binding}}).
 * Connection and transport isolation (cross-site connection pooling): Clients
   MUST NOT reuse TCP connections, HTTP/2 or HTTP/3 streams, or TLS session
   tickets between normal traffic (to a Relying Party or to the Moderator's
