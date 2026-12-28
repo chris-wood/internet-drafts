@@ -5,14 +5,14 @@
 Network Working Group                                           E. Kovac
 Internet-Draft                                                Google LLC
 Intended status: Informational                                D. Jackson
-Expires: 30 June 2027                                            Mozilla
+Expires: 1 July 2027                                             Mozilla
                                                               T. Meunier
                                                               Cloudflare
                                                           B. VanderSloot
                                                                  Mozilla
                                                               C. A. Wood
                                                               Cloudflare
-                                                        27 December 2026
+                                                        28 December 2026
 
 
                       The MOLE Moderator Protocol
@@ -55,7 +55,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 30 June 2027.
+   This Internet-Draft will expire on 1 July 2027.
 
 Copyright Notice
 
@@ -1045,7 +1045,8 @@ return issuance_response
 
    *  MUST start with a label that is specific to the application
       profile, so that a value computed for one use of MOLE is never
-      valid for another.
+      valid for another.  A label names one encoding of the input: a
+      profile that changes its encoding MUST use a new label.
 
    *  MUST be encoded so that two different inputs never have the same
       encoding.
@@ -1168,8 +1169,8 @@ return issuance_response
 
    sender_id = method || 0x00 || value
    salt = HMAC-SHA-256(k_rp, "MOLE-Sender-Salt-v1" || 0x00 || nonce)
-   commitment = SHA-256("MOLE-Sender-Commitment-v1" || 0x00 || salt ||
-                        I2OSP(len(sender_id), 2) || sender_id)
+   commitment = HMAC-SHA-256(salt,
+                    "MOLE-Sender-Commitment-v1" || 0x00 || sender_id)
    spend_context = nonce || commitment || HMAC(k, input || commitment)
 
    Here:
@@ -1179,8 +1180,9 @@ return issuance_response
       contains no zero octet. value is the identifier that this way of
       authenticating yields.  For a request without authentication,
       method is "none" and value is empty.  The label "none" MUST NOT be
-      used for anything else.  A sender_id longer than 65535 octets
-      cannot be encoded this way and MUST be rejected.
+      used for anything else.  Because method contains no zero octet,
+      and nothing follows value, no two senders have the same sender_id,
+      and sender_id needs no length prefix.
 
    *  nonce, salt, and commitment are 32 octets each. input is the MAC
       input in Section 5.1, which ends with nonce.
@@ -1195,10 +1197,10 @@ return issuance_response
    *  The nonce, the salt, and the commitment MUST each have a fixed
       length, or be preceded by their length wherever they are encoded.
       Nothing else marks where one ends and the next field starts.  If
-      the length of the salt could vary, the same hash input could stand
-      for two different senders.  If the length of the nonce could vary,
-      the same MAC input could stand for two different pairs of nonce
-      and commitment.
+      the length of the salt could vary, two different salts could give
+      the same commitment, because HMAC pads a short key with zero
+      octets.  If the length of the nonce could vary, the same MAC input
+      could stand for two different pairs of nonce and commitment.
 
    *  Every spend context that the Relying Party issues MUST contain a
       commitment, including one that answers a request without
@@ -1217,8 +1219,10 @@ return issuance_response
       the commitment for one sender, even after seeing the commitment
       for another sender under the same salt.  Hiding the sender and
       binding to one sender do not give this by themselves.  In the
-      example above, it relies on SHA-256 acting as a MAC when its input
-      starts with a secret 32-octet salt.
+      example above, the salt is the key of HMAC-SHA-256, so this holds
+      if HMAC-SHA-256 is a secure MAC.  The commitment also reveals
+      nothing about the sender if HMAC-SHA-256 is a pseudorandom
+      function, because each spend challenge has its own secret salt.
 
    The spend context MUST NOT reveal to the Moderator who the sender is,
    or whether the request was authenticated.  It MUST NOT contain a

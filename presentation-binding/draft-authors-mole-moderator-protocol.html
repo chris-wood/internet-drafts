@@ -1055,7 +1055,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Kovac, et al.</td>
-<td class="center">Expires 30 June 2027</td>
+<td class="center">Expires 1 July 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1068,12 +1068,12 @@ svg {
 <dd class="internet-draft">draft-authors-mole-moderator-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-27" class="published">27 December 2026</time>
+<time datetime="2026-12-28" class="published">28 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-30">30 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-07-01">1 July 2027</time></dd>
 <dt class="label-authors">Authors:</dt>
 <dd class="authors">
 <div class="author">
@@ -1137,7 +1137,7 @@ discusses privacy and security considerations specific to the HTTP binding.<a hr
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 30 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 1 July 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2336,7 +2336,9 @@ carries its own presentation, this includes the content of the request.<a href="
 </li>
             <li class="normal" id="section-7.2.2-2.2">
               <p id="section-7.2.2-2.2.1"><span class="bcp14">MUST</span> start with a label that is specific to the application profile, so that a
-value computed for one use of MOLE is never valid for another.<a href="#section-7.2.2-2.2.1" class="pilcrow">¶</a></p>
+value computed for one use of MOLE is never valid for another. A label names
+one encoding of the input: a profile that changes its encoding <span class="bcp14">MUST</span> use a new
+label.<a href="#section-7.2.2-2.2.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-7.2.2-2.3">
               <p id="section-7.2.2-2.3.1"><span class="bcp14">MUST</span> be encoded so that two different inputs never have the same encoding.<a href="#section-7.2.2-2.3.1" class="pilcrow">¶</a></p>
@@ -2458,8 +2460,8 @@ that delivers the Receipt. For example, extending the MAC in <a href="#spend-con
 <pre>
 sender_id = method || 0x00 || value
 salt = HMAC-SHA-256(k_rp, "MOLE-Sender-Salt-v1" || 0x00 || nonce)
-commitment = SHA-256("MOLE-Sender-Commitment-v1" || 0x00 || salt ||
-                     I2OSP(len(sender_id), 2) || sender_id)
+commitment = HMAC-SHA-256(salt,
+                 "MOLE-Sender-Commitment-v1" || 0x00 || sender_id)
 spend_context = nonce || commitment || HMAC(k, input || commitment)
 </pre><a href="#section-7.3-8" class="pilcrow">¶</a>
 </div>
@@ -2470,8 +2472,9 @@ spend_context = nonce || commitment || HMAC(k, input || commitment)
 request. It consists of ASCII characters and contains no zero octet. <code>value</code>
 is the identifier that this way of authenticating yields. For a request
 without authentication, <code>method</code> is "none" and <code>value</code> is empty. The label
-"none" <span class="bcp14">MUST NOT</span> be used for anything else. A <code>sender_id</code> longer than 65535
-octets cannot be encoded this way and <span class="bcp14">MUST</span> be rejected.<a href="#section-7.3-10.1.1" class="pilcrow">¶</a></p>
+"none" <span class="bcp14">MUST NOT</span> be used for anything else. Because <code>method</code> contains no zero
+octet, and nothing follows <code>value</code>, no two senders have the same <code>sender_id</code>,
+and <code>sender_id</code> needs no length prefix.<a href="#section-7.3-10.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.3-10.2">
             <p id="section-7.3-10.2.1"><code>nonce</code>, <code>salt</code>, and <code>commitment</code> are 32 octets each. <code>input</code> is the MAC input
@@ -2489,10 +2492,10 @@ it uses this example:<a href="#section-7.3-11" class="pilcrow">¶</a></p>
 <li class="normal" id="section-7.3-12.1">
             <p id="section-7.3-12.1.1">The nonce, the salt, and the commitment <span class="bcp14">MUST</span> each have a fixed length, or be
 preceded by their length wherever they are encoded. Nothing else marks where
-one ends and the next field starts. If the length of the salt could vary, the
-same hash input could stand for two different senders. If the length of the
-nonce could vary, the same MAC input could stand for two different pairs of
-nonce and commitment.<a href="#section-7.3-12.1.1" class="pilcrow">¶</a></p>
+one ends and the next field starts. If the length of the salt could vary, two
+different salts could give the same commitment, because HMAC pads a short key
+with zero octets. If the length of the nonce could vary, the same MAC input
+could stand for two different pairs of nonce and commitment.<a href="#section-7.3-12.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-7.3-12.2">
             <p id="section-7.3-12.2.1">Every spend context that the Relying Party issues <span class="bcp14">MUST</span> contain a commitment,
@@ -2512,8 +2515,10 @@ so if a commitment is required and the next rule holds.<a href="#section-7.3-12.
             <p id="section-7.3-12.4.1">A party that does not know the salt <span class="bcp14">MUST NOT</span> be able to compute the
 commitment for one sender, even after seeing the commitment for another sender
 under the same salt. Hiding the sender and binding to one sender do not give
-this by themselves. In the example above, it relies on SHA-256 acting as a MAC
-when its input starts with a secret 32-octet salt.<a href="#section-7.3-12.4.1" class="pilcrow">¶</a></p>
+this by themselves. In the example above, the salt is the key of HMAC-SHA-256,
+so this holds if HMAC-SHA-256 is a secure MAC. The commitment also reveals
+nothing about the sender if HMAC-SHA-256 is a pseudorandom function, because
+each spend challenge has its own secret salt.<a href="#section-7.3-12.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 <p id="section-7.3-13">The spend context <span class="bcp14">MUST NOT</span> reveal to the Moderator who the sender is, or whether
