@@ -938,7 +938,9 @@ part of that input. The input:
   the presentation, except the presentation and the Receipt. For a request that
   carries its own presentation, this includes the content of the request.
 * MUST start with a label that is specific to the application profile, so that a
-  value computed for one use of MOLE is never valid for another.
+  value computed for one use of MOLE is never valid for another. A label names
+  one encoding of the input: a profile that changes its encoding MUST use a new
+  label.
 * MUST be encoded so that two different inputs never have the same encoding.
 * MUST include a value of at least 128 bits that the Client chooses at random
   for each presentation and sends to the Relying Party, but not to the
