@@ -906,8 +906,8 @@ that delivers the Receipt. For example, extending the MAC in {{spend-context}}:
 ~~~
 sender_id = method || 0x00 || value
 salt = HMAC-SHA-256(k_rp, "MOLE-Sender-Salt-v1" || 0x00 || nonce)
-commitment = SHA-256("MOLE-Sender-Commitment-v1" || 0x00 || salt ||
-                     I2OSP(len(sender_id), 2) || sender_id)
+commitment = HMAC-SHA-256(salt,
+                 "MOLE-Sender-Commitment-v1" || 0x00 || sender_id)
 spend_context = nonce || commitment || HMAC(k, input || commitment)
 ~~~
 
@@ -917,8 +917,9 @@ Here:
   request. It consists of ASCII characters and contains no zero octet. `value`
   is the identifier that this way of authenticating yields. For a request
   without authentication, `method` is "none" and `value` is empty. The label
-  "none" MUST NOT be used for anything else. A `sender_id` longer than 65535
-  octets cannot be encoded this way and MUST be rejected.
+  "none" MUST NOT be used for anything else. Because `method` contains no zero
+  octet, and nothing follows `value`, no two senders have the same `sender_id`,
+  and `sender_id` needs no length prefix.
 * `nonce`, `salt`, and `commitment` are 32 octets each. `input` is the MAC input
   in {{spend-context}}, which ends with `nonce`.
 * `k_rp` is a random key of at least 32 octets that only the Relying Party
@@ -930,10 +931,10 @@ it uses this example:
 
 * The nonce, the salt, and the commitment MUST each have a fixed length, or be
   preceded by their length wherever they are encoded. Nothing else marks where
-  one ends and the next field starts. If the length of the salt could vary, the
-  same hash input could stand for two different senders. If the length of the
-  nonce could vary, the same MAC input could stand for two different pairs of
-  nonce and commitment.
+  one ends and the next field starts. If the length of the salt could vary, two
+  different salts could give the same commitment, because HMAC pads a short key
+  with zero octets. If the length of the nonce could vary, the same MAC input
+  could stand for two different pairs of nonce and commitment.
 * Every spend context that the Relying Party issues MUST contain a commitment,
   including one that answers a request without authentication. If those had no
   commitment, each spend context would tell the Moderator whether the request
@@ -947,8 +948,10 @@ it uses this example:
 * A party that does not know the salt MUST NOT be able to compute the
   commitment for one sender, even after seeing the commitment for another sender
   under the same salt. Hiding the sender and binding to one sender do not give
-  this by themselves. In the example above, it relies on SHA-256 acting as a MAC
-  when its input starts with a secret 32-octet salt.
+  this by themselves. In the example above, the salt is the key of HMAC-SHA-256,
+  so this holds if HMAC-SHA-256 is a secure MAC. The commitment also reveals
+  nothing about the sender if HMAC-SHA-256 is a pseudorandom function, because
+  each spend challenge has its own secret salt.
 
 The spend context MUST NOT reveal to the Moderator who the sender is, or whether
 the request was authenticated. It MUST NOT contain a sender identifier, or a
