@@ -391,12 +391,23 @@ represented in a `Mole-Spend-Challenge` header, which is a structured field
 - `default_refund`: The refund amount to use in the absence of a refund
   decision from the Relying Party. It MUST be an integer between 0 and
   `max_top_up`, inclusive. If omitted, it defaults to 0. See {{default-refund}}.
+- `settle_url`: A URL on the Relying Party where the Client asks for a refund
+  once it is finished, a string. Optional. It MUST share the same origin as the
+  Relying Party that issued the spend challenge. See {{settlement}}.
+- `settle_by`: The settlement deadline, before which the Moderator does not
+  issue the default refund. A positive integer giving the number of seconds
+  since 1970-01-01T00:00:00Z, not counting leap seconds. Optional. See
+  {{settlement}}.
 - `spend_context`: The context used to authenticate the spend challenge
   information, a byte string.
 
 The spend context is an implementation and deployment specific field that is
 used to authenticate the spend challenge parameters; see {{spend-context}} for
 more information.
+
+A Relying Party MUST include both `settle_url` and `settle_by` or neither. A
+Client MUST ignore a spend challenge that has only one of them, or whose
+`settle_url` has a different origin from the Relying Party.
 
 Clients obtain a spend challenge through normal interactions with the relying
 party. For example, the client may request some protected content like so:
@@ -418,6 +429,8 @@ Mole-Spend-Challenge:
   spend=2,
   max_top_up=1,
   default_refund=0,
+  settle_url="https://origin.example/settle",
+  settle_by=1798722000,
   spend_context=:YWJj...:
 
 <bytes of /protected-content resource>
@@ -437,6 +450,8 @@ Mole-Spend-Challenge:
   spend=2,
   max_top_up=1,
   default_refund=0,
+  settle_url="https://origin.example/settle",
+  settle_by=1798722000,
   spend_context=:YWJj...:
 
 <bytes of fallback content>
@@ -491,13 +506,16 @@ a mechanism, Clients could tamper with the spend parameters and cause the Relyin
 Party to accept receipt for a different amount.
 
 The spend context MUST authenticate the spend parameters, including the
-`moderator_url`, `spend`, `max_top_up`, and `default_refund`, the origin of the
-Relying Party that issued the spend challenge, and a fresh value that is unique
-to this challenge, such as a random nonce. Without the fresh value, every
-challenge with the same parameters has the same spend context, and one receipt
-can be used to establish any number of Relying Party sessions. Without the
+`moderator_url`, `spend`, `max_top_up`, `default_refund`, and `settle_by`, the
+origin of the Relying Party that issued the spend challenge, and a fresh value
+that is unique to this challenge, such as a random nonce. If the challenge has no
+`settle_by`, the spend context MUST authenticate that it is absent. Without the
+fresh value, every challenge with the same parameters has the same spend context,
+and one receipt can be used to establish any number of Relying Party sessions. Without the
 origin, Relying Parties that share a key with the Moderator accept each other's
-receipts. This specification imposes no other constraints on its construction.
+receipts. Without `settle_by`, a Client can remove the settlement deadline and
+take the default refund early. This specification imposes no other constraints on
+its construction.
 
 In the case where the Moderator and Relying Party are co-located, i.e., operated
 on the same host or same platform, one way to construct it is by producing a
@@ -506,14 +524,15 @@ MAC that covers the spend parameters. For example:
 ~~~
 nonce = random(32)
 input = I2OSP(spend, 4) || I2OSP(max_top_up, 4) ||
-        I2OSP(default_refund, 4) ||
+        I2OSP(default_refund, 4) || I2OSP(settle_by, 8) ||
         len(moderator_url) || moderator_url ||
         len(origin) || origin || nonce
 spend_context = nonce || HMAC(k, input)
 ~~~
 
 Here `origin` is the ASCII serialization of the Relying Party's origin
-({{ORIGIN}}). The Moderator, having the same shared key, can verify this spend
+({{ORIGIN}}), and `settle_by` is 0 if the challenge does not have one. The
+Moderator, having the same shared key, can verify this spend
 context as needed before processing more information, using the `origin` from
 the presentation request. The Relying Party keeps each nonce it issues until
 the challenge is answered or expires.
@@ -725,6 +744,7 @@ Content-Type: application/mole-presentation-and-update+json
   "spend": 2,
   "max_top_up": 1,
   "default_refund": 0,
+  "settle_by": 1798722000,
   "spend_context": "<base64url-encoded spend_context>",
   "presentation": "<base64url-encoded PresentationAndUpdate>"
 }
@@ -732,7 +752,9 @@ Content-Type: application/mole-presentation-and-update+json
 
 The `origin` member is the ASCII serialization ({{ORIGIN}}) of the origin of
 the Relying Party that issued the spend challenge, which is also the origin of
-its `response_url`. The Moderator first verifies the spend parameters, including
+its `response_url`. The `settle_by` member is present if and only if the spend
+challenge has one. The Client does not send `settle_url` to the Moderator. The
+Moderator first verifies the spend parameters, including
 `origin`, using the spend context, and MUST reject the request if the spend
 context does not cover this origin; see {{spend-context}} for more
 information. If this succeeds, the Moderator uses the
@@ -754,7 +776,9 @@ The Moderator MAY also include an Update for the client to immediately finalize
 and update its Credential locally. The Relying Party has not decided a refund
 at this point, so this Update MUST carry the `default_refund` from the spend
 challenge, unless the Relying Party authorized a different refund for this
-spend through a deployment-specific mechanism. See {{default-refund}}.
+spend through a deployment-specific mechanism. See {{default-refund}}. The
+Moderator MUST NOT include an Update if the request has a `settle_by` member,
+except as described in {{settlement-deadline}}.
 The content type of this value is
 "application/mole-receipt-and-update+json". An example response with this value
 is shown below.
@@ -804,8 +828,9 @@ The Relying Party verifies the Receipt using an implementation-defined
 mechanism; see {{receipts}}. It MUST accept a Receipt only for a spend
 challenge that it issued and that has not already been answered, and MUST
 mark that challenge as answered when it accepts the Receipt, so that one
-Receipt establishes at most one session. If the Receipt verifies successfully,
-the Relying Party MUST send a successful (`2xx`) response with `Cache-Control: no-store`,
+Receipt establishes at most one session. If the spend challenge has a `settle_by`
+value, the additional requirements in {{settlement}} apply. If the Receipt
+verifies successfully, the Relying Party MUST send a successful (`2xx`) response with `Cache-Control: no-store`,
 and MAY establish session state (for example, by setting a cookie) so that
 subsequent requests from the Client are authorized without re-presenting the
 Receipt:
@@ -936,13 +961,16 @@ code. -->
 
 On success, the Client finalizes the update into a new Credential, replaces the
 presented Credential in storage, and unmarks the Credential as in-use. On an
-error, the Client MUST discard the presented Credential.
+error, the Client MUST discard the presented Credential, except as described in
+{{settlement-deadline}}.
 
-## Client Initiated
+## Client Initiated {#client-initiated-update}
 
 If the Client is finished with its task, it can request an early update of the
 presented Credential by making a request to the Moderator Finalize URL as
-described in {{rp-initiated-update}}, except that it omits the refund context.
+described in {{rp-initiated-update}}, except that it omits the refund context. If
+the spend challenge has a `settle_url`, the Client instead follows
+{{settlement}}, and MUST NOT make this request before `settle_by`.
 
 <!-- In this case, they hit the finalize API directly, and the moderator, and
 the moderator will know if the credential has been closed with a determined
@@ -985,6 +1013,145 @@ Content-Type: application/mole-update
 
 The Client processes the update just as it does in {{rp-initiated-update}}.
 
+## Settlement through the Relying Party {#settlement}
+
+A Client that finalizes as soon as it has a receipt gets the default refund
+before the Relying Party has seen how the Client behaves. If the Client then
+misbehaves, there is nothing left to withhold. A Relying Party that wants to
+decide the refund, or to void the Credential, after it has seen the Client's
+behavior includes `settle_url` and `settle_by` in the spend challenge. The
+Moderator then holds the update until the Relying Party decides or the deadline
+passes.
+
+~~~ aasvg
++--------+               +---------------+          +-----------+
+| Client |               | Relying Party |          | Moderator |
++---+----+               +-------+-------+          +-----+-----+
+    |                            |                        |
+    +--- POST /<settle_url> ---->|                        |
+    |    (Receipt)               |                        |
+    |                      End session                    |
+    |<------- Mole-Update -------+                        |
+    |    (refund_context)        |                        |
+    |                            |                        |
+    +--- POST /<finalize_url> --------------------------->|
+    |<------- Update -------------------------------------+
+Finalize                         |                        |
+~~~
+{: #fig-settlement-flow title="Settlement flow"}
+
+### Settling {#settling}
+
+When the Client is finished with the Relying Party, it SHOULD send the Receipt
+to `settle_url` in the same way that it sends one to `response_url`:
+
+~~~
+POST /settle HTTP/1.1
+Host: origin.example
+Content-Type: application/mole-receipt
+Content-Length: <length of Receipt>
+
+<bytes of Receipt>
+~~~
+
+The Relying Party verifies the Receipt as it does at `response_url`, and MUST
+settle only a Receipt for a spend challenge that it issued. If the challenge was
+already answered with a different Receipt, the Relying Party MUST reject the
+request. If the challenge was not answered, the Relying Party MUST mark it as
+answered without establishing a session.
+
+If the Relying Party grants a refund, it sends a successful (`2xx`) response with
+a `Mole-Update` header, and the Client continues as in {{rp-initiated-update}}:
+
+~~~
+HTTP/1.1 200 OK
+Cache-Control: no-store
+Mole-Update: receipt=:<base64-encoded Receipt>:,
+  refund_context=:<base64-encoded refund_context>:
+~~~
+
+If the Relying Party has not decided yet, for example because it is still
+reviewing the session, it responds with `202 Accepted` and MAY include a
+`Retry-After` header. The Client can repeat the request later. The Relying Party
+SHOULD end the session when it first receives a request to settle, even if it
+decides later. Once it has issued a refund context, it MUST respond to repeated
+requests for the same Receipt with the same refund context until `settle_by`.
+
+After any other response, or if it gets none, the Client waits until `settle_by`
+and then finalizes without a refund context, as in {{client-initiated-update}}.
+
+### Ending the Session {#settlement-session}
+
+Before the Relying Party grants a refund for a Receipt whose spend challenge has a
+`settle_by` value, whether with a refund context in any response or with a direct
+decision ({{direct-decision}}), it MUST terminate any session established from that Receipt, including any
+authorization derived from the session, and complete or abort the requests in
+progress under it. Otherwise the Client could settle first and misbehave in the
+session that it still has.
+
+The Relying Party MUST find the session from the Receipt. It MUST NOT rely on a
+cookie or other state in the request to `settle_url`, because a malicious Client
+can omit it.
+
+The Relying Party MUST also terminate the session, and MUST stop accepting the
+Receipt at `response_url`, no later than `settle_by`. Otherwise the Client could
+wait for the default refund and misbehave afterwards.
+
+### Deciding Directly with the Moderator {#direct-decision}
+
+A malicious Client drops a refund context that is worth less to it than the
+default refund. To void a Credential, or to grant less than `default_refund`,
+the Relying Party therefore has to tell the Moderator directly, without going
+through the Client. How it does so is specific to the deployment. When they are
+co-located, it can be a write to shared state. Any such mechanism MUST:
+
+* authenticate the Relying Party, and accept a decision only for a receipt whose
+  spend context was issued by that Relying Party;
+* identify the receipt, and not only the spend context, since a Client can
+  present more than once for one spend challenge; and
+* tell the Relying Party whether the Moderator recorded the decision.
+
+The Relying Party MUST make at most one decision for each receipt, which is either
+a refund context or a direct decision. A direct decision has no effect once the
+Moderator has issued an update for the receipt. After the Moderator records a
+decision to void the Credential, it MUST NOT issue an update for that receipt. A
+Relying Party that voids a Credential SHOULD terminate the session as well, since
+the Client has nothing left to lose.
+
+A Relying Party that has no such mechanism can use settlement to grant refunds
+above the default, but it cannot void a Credential.
+
+### Settlement Deadline {#settlement-deadline}
+
+The Moderator MUST store the verified `settle_by` value with the Receipt. Before
+that time, it MUST NOT issue an update for the receipt unless the request has a
+valid refund context or the Moderator has recorded a refund amount from the
+Relying Party for that receipt. If it has neither, has not already issued an
+update for the receipt, and has not recorded a decision to void the Credential, it
+responds to a finalize request with `409 Conflict` and SHOULD include a
+`Retry-After` header. The Client MUST NOT discard the presented Credential
+because of this response, and can repeat the request at or after `settle_by`.
+
+From `settle_by` on, if the Relying Party has not decided, the Moderator issues an
+update with the `default_refund` as in {{client-initiated-update}}. This way, a
+Relying Party that is unavailable or does not respond cannot make a Client lose
+its Credential. A refund context remains valid after `settle_by` if the Moderator
+has not issued an update for the receipt. A Moderator that accepts a presentation
+MUST be able to issue the update after `settle_by`, including when it retires the
+Credential key in the meantime.
+
+The Moderator uses its own clock to decide whether `settle_by` has passed. The
+Relying Party MUST allow for the difference between the two clocks and for the
+time that a direct decision takes to be recorded. It SHOULD end sessions early
+enough before `settle_by` to review them and still void the Credential.
+
+The presented Credential stays in use until it is updated, so a distant deadline
+can lock a Client's balance for a long time. The Relying Party SHOULD choose the
+earliest `settle_by` that covers the session and its review. A Client SHOULD
+limit how far in the future it accepts a `settle_by` value. If the value exceeds
+this limit or has already passed, the Client MUST proceed as though it does not
+have a suitable Credential.
+
 ## One Update per Receipt {#one-update}
 
 The Moderator MUST NOT issue two different updates for the same receipt,
@@ -1003,7 +1170,9 @@ the larger of two refund contexts.
 The Moderator MAY withhold an Update to invalidate a Credential, for example
 when the Relying Party asks it to. The presented Credential is then void, and the
 Client loses its remaining balance. Issuing an Update with a refund of 0 preserves
-the remaining balance.
+the remaining balance. Unless the spend challenge has a settlement deadline
+({{settlement}}), a Client can avoid losing its Credential by requesting an Update
+before the Moderator decides to withhold it.
 
 The Moderator MUST verify that the spend context authenticates the
 `default_refund` and store the verified value with the Receipt. When
@@ -1102,6 +1271,12 @@ treatment.
   origin) and background MOLE protocol requests to the Moderator. Sharing
   transport-layer state across these contexts allows the Moderator to link
   anonymous Credential operations to identifying traffic.
+* Settlement requests: A request to `settle_url` tells the Relying Party when the
+  Client finished, and that the Client spent for this challenge even if it never
+  sent the Receipt to `response_url`. A Client that partitions cookies and other
+  state MUST send it in the same partition as the request that led to the spend
+  challenge, so that it does not link the Client's activity across partitions. A Client that does not want to
+  send it can wait until `settle_by` and take the default refund.
 * Protocol header isolation: Clients that host untrusted application code (such
   as web browsers executing page scripts) SHOULD NOT expose MOLE protocol
   headers (`Mole-Spend-Challenge`, `Mole-Update`, and `Mole-Spend-Receipt`) to
@@ -1111,6 +1286,37 @@ treatment.
 # Security Considerations {#security-considerations}
 
 All exchanges defined in this document MUST be carried over HTTPS.
+
+## Early Finalization {#early-finalization}
+
+Without a settlement deadline, a Client can make a Relying Party's decision
+irrelevant. It presents, finalizes immediately with the default refund, and then
+uses the Receipt at the Relying Party and misbehaves. When the Relying Party tries
+to void the Credential, the Client already has its replacement. This works for any
+`default_refund`, including 0, because an update with a refund of 0 still
+preserves the remaining balance.
+
+Settlement ({{settlement}}) prevents this if all of the following hold:
+
+* The Moderator holds the update until the Relying Party decides or `settle_by`
+  passes, and the Client cannot remove or change `settle_by`.
+* The session ends before the Relying Party grants a refund, and no later than
+  `settle_by`.
+* The Relying Party voids the Credential with the Moderator directly, before
+  `settle_by`.
+
+Settlement has the following limits:
+
+* Misbehavior that the Relying Party discovers after it has granted a refund, or
+  after `settle_by`, cannot affect the Credential.
+* A refund context for less than `default_refund` has no effect on a malicious
+  Client, which can drop it and wait for `settle_by`.
+* A Relying Party can void the Credentials of Clients that did nothing wrong, and
+  a Client cannot tell this apart from a Moderator that withholds the update on
+  its own. Because voiding a Credential takes an explicit, authenticated
+  decision, the Moderator can count these decisions for each Relying Party. It
+  SHOULD limit them, and MAY refuse to record them from a Relying Party that voids
+  an unusual share of Credentials.
 
 # IANA Considerations {#iana-considerations}
 
